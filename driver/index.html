@@ -333,6 +333,16 @@ canvas{display:none}
 .mvj-row.add-new{color:var(--or)}
 .mvj-row.add-new i{color:var(--or)}
 .mvj-empty{font-size:13px;color:#888;padding:10px}
+
+#scr-form.hire-mode .bin-only{display:none !important}
+#scr-form:not(.hire-mode) .hire-only{display:none !important}
+.hire-banner{background:#fff6e5;border-color:#f0c060;font-size:12px;line-height:1.5;color:#5a3d00}
+.hire-banner b{font-size:14px;color:#3d2900}
+.hchk{display:flex;align-items:flex-start;gap:10px;background:#f7f7f7;border-radius:11px;padding:11px 13px;margin-bottom:7px;cursor:pointer}
+.hchk input{width:20px;height:20px;flex-shrink:0;margin-top:1px}
+.hchk span{font-size:12.5px;color:#333;line-height:1.35}
+.hcalc{font-size:12px;font-weight:600;color:#0b5cad;margin:-4px 0 10px;min-height:14px}
+.hire-pill{background:#fff0d6;color:#8a5a00;border:1px solid #f0c060}
 </style>
 </head>
 <body>
@@ -431,7 +441,8 @@ canvas{display:none}
           </div>
           <div class="field"><label>Date</label><input type="date" id="f-date"></div>
         </div>
-        <div class="sc">
+        <div class="sc hire-only hire-banner"></div>
+        <div class="sc bin-only">
           <div class="stitle"><i class="ti ti-trash"></i>Bin &amp; waste type</div>
           <div class="field"><label>Bin type</label>
             <select id="f-bintype">
@@ -460,7 +471,7 @@ canvas{display:none}
             <div id="att-list"></div>
           </div>
         </div>
-        <div class="sc">
+        <div class="sc bin-only">
           <label class="quote-toggle"><input type="checkbox" id="f-is-quote" onchange="toggleQuoteTray()"><span>This is a quotation — no bin booked yet</span></label>
           <div id="quote-tray" class="quote-tray hidden">
             <div class="stitle" style="margin-top:10px"><i class="ti ti-report-money"></i>Quote items</div>
@@ -495,14 +506,19 @@ canvas{display:none}
           </div>
           <div class="field"><label>Vehicle registration</label><input type="text" id="f-rego" placeholder="e.g. XO 33 YP"></div>
         </div>
-        <div class="sc">
+<div class="sc hire-only hire-banner"></div>
+        <div class="sc hire-only">
+          <div class="stitle"><i class="ti ti-clipboard-check"></i>Hire out checklist</div>
+          <div class="hrow" data-cats="plant machine"><div class="field"><label>Hour meter reading (hrs)</label><input type="number" step="0.1" inputmode="decimal" id="hf-out-hours" data-hg="out" data-hk="hours" placeholder="e.g. 1234.5" oninput="hireCalc()"></div></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Fuel level</label><select id="hf-out-fuel" data-hg="out" data-hk="fuel" onchange="hireCalc()"><option value="">Select…</option><option>Empty</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Full</option></select></div></div><div class="hrow" data-cats="plant machine"><div class="field"><label>Attachments / accessories handed over</label><input type="text" id="hf-out-attach" data-hg="out" data-hk="attach" placeholder="e.g. 600mm bucket, breaker, 2 hoses"></div></div><div class="hrow" data-cats="plant machine toilet"><label class="hchk"><input type="checkbox" id="hf-out-c_visual" data-hg="out" data-hk="c_visual"><span>Walked around it — no damage (or damage written below)</span></label></div><div class="hrow" data-cats="plant machine"><label class="hchk"><input type="checkbox" id="hf-out-c_guards" data-hg="out" data-hk="c_guards"><span>Guards and safety devices fitted and working</span></label></div><div class="hrow" data-cats="plant machine"><label class="hchk"><input type="checkbox" id="hf-out-c_leaks" data-hg="out" data-hk="c_leaks"><span>No fluid leaks</span></label></div><div class="hrow" data-cats="toilet"><label class="hchk"><input type="checkbox" id="hf-out-c_level" data-hg="out" data-hk="c_level"><span>Set level, stable and secured (tied down if windy)</span></label></div><div class="hrow" data-cats="toilet"><label class="hchk"><input type="checkbox" id="hf-out-c_stock" data-hg="out" data-hk="c_stock"><span>Clean, empty, with chemical, paper and hand wash stocked</span></label></div><div class="hrow" data-cats="plant machine toilet"><label class="hchk"><input type="checkbox" id="hf-out-c_instr" data-hg="out" data-hk="c_instr"><span>Operating / safety briefing given to the customer</span></label></div><div class="hrow" data-cats="machine"><label class="hchk"><input type="checkbox" id="hf-out-c_ticket" data-hg="out" data-hk="c_ticket"><span>Operator ticket or licence sighted (dry hire)</span></label></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Existing damage or notes</label><textarea id="hf-out-damage" data-hg="out" data-hk="damage" rows="2" placeholder="Take a photo of any damage, scratches or missing parts"></textarea></div></div>
+        </div>
+        <div class="sc bin-only">
           <div class="stitle"><i class="ti ti-box-multiple"></i>Bins delivered
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Bins 1–100 · tap to select</span>
           </div>
           <div id="bpd"></div>
         </div>
         <div class="sc">
-          <div class="stitle"><i class="ti ti-camera"></i>Arrival photo
+          <div class="stitle"><i class="ti ti-camera"></i><span id="t-arr-photo" data-orig="Arrival photo" data-hire="Photos going out — all four sides, hour meter and fuel gauge">Arrival photo</span>
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Auto-stamped</span>
           </div>
           <div class="pzone-row">
@@ -532,14 +548,19 @@ canvas{display:none}
           </div>
           <div class="field"><label>Vehicle registration</label><input type="text" id="f-pu-rego" placeholder="e.g. XO 33 YP"></div>
         </div>
-        <div class="sc">
+<div class="sc hire-only hire-banner"></div>
+        <div class="sc hire-only">
+          <div class="stitle"><i class="ti ti-clipboard-check"></i>Hire return checklist</div>
+          <div class="hrow" data-cats="plant machine"><div class="field"><label>Hour meter reading on return (hrs)</label><input type="number" step="0.1" inputmode="decimal" id="hf-ret-hours" data-hg="ret" data-hk="hours" placeholder="e.g. 1241.0" oninput="hireCalc()"></div></div><div class="hrow" data-cats="plant machine"><div class="hcalc" id="hire-hours-used"></div></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Fuel level on return</label><select id="hf-ret-fuel" data-hg="ret" data-hk="fuel" onchange="hireCalc()"><option value="">Select…</option><option>Empty</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Full</option></select></div></div><div class="hrow" data-cats="plant machine"><div class="field"><label>Attachments / accessories</label><select id="hf-ret-attach_ok" data-hg="ret" data-hk="attach_ok" onchange="hireCalc()"><option value="">Select…</option><option>All returned</option><option>Something is missing</option></select></div></div><div class="hrow" data-cats="plant machine"><div class="field"><label>If missing, list what</label><input type="text" id="hf-ret-attach_notes" data-hg="ret" data-hk="attach_notes" placeholder=""></div></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Damage</label><select id="hf-ret-damage_new" data-hg="ret" data-hk="damage_new" onchange="hireCalc()"><option value="">Select…</option><option>No new damage</option><option>New damage</option></select></div></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Describe any new damage</label><textarea id="hf-ret-damage" data-hg="ret" data-hk="damage" rows="2" placeholder="Photograph it, then describe where and how bad"></textarea></div></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Cleanliness</label><select id="hf-ret-clean" data-hg="ret" data-hk="clean" onchange="hireCalc()"><option value="">Select…</option><option>Clean</option><option>Needs cleaning</option><option>Heavily soiled</option></select></div></div><div class="hrow" data-cats="plant machine"><label class="hchk"><input type="checkbox" id="hf-ret-c_leaks" data-hg="ret" data-hk="c_leaks"><span>No fluid leaks</span></label></div><div class="hrow" data-cats="toilet"><label class="hchk"><input type="checkbox" id="hf-ret-c_pumped" data-hg="ret" data-hk="c_pumped"><span>Pumped out before transport</span></label></div><div class="hrow" data-cats="toilet"><label class="hchk"><input type="checkbox" id="hf-ret-c_sealed" data-hg="ret" data-hk="c_sealed"><span>Sealed and secured for transport</span></label></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Other notes</label><textarea id="hf-ret-notes" data-hg="ret" data-hk="notes" rows="2" placeholder="Anything the office should know before invoicing"></textarea></div></div>
+        </div>
+        <div class="sc bin-only">
           <div class="stitle"><i class="ti ti-box-multiple"></i>Bins picked up
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Bins 1–100 · tap to select</span>
           </div>
           <div id="bpp"></div>
         </div>
         <div class="sc">
-          <div class="stitle"><i class="ti ti-camera"></i>Pickup photo (loaded)
+          <div class="stitle"><i class="ti ti-camera"></i><span id="t-pu-photo" data-orig="Pickup photo (loaded)" data-hire="Photos on return — all four sides, hour meter, fuel gauge and any damage">Pickup photo (loaded)</span>
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Auto-stamped</span>
           </div>
           <div class="pzone-row">
@@ -561,7 +582,12 @@ canvas{display:none}
 
       <!-- STEP 4 -->
       <div id="st4" class="hidden">
-        <div class="sc">
+<div class="sc hire-only hire-banner"></div>
+        <div class="sc hire-only">
+          <div class="stitle"><i class="ti ti-building-warehouse"></i>Back at the depot</div>
+          <div class="hrow" data-cats="plant machine toilet"><label class="hchk"><input type="checkbox" id="hf-depot-c_cleaned" data-hg="depot" data-hk="c_cleaned"><span>Cleaned and washed</span></label></div><div class="hrow" data-cats="plant machine"><label class="hchk"><input type="checkbox" id="hf-depot-c_checked" data-hg="depot" data-hk="c_checked"><span>Checked over / serviced</span></label></div><div class="hrow" data-cats="plant machine"><label class="hchk"><input type="checkbox" id="hf-depot-c_refuelled" data-hg="depot" data-hk="c_refuelled"><span>Refuelled</span></label></div><div class="hrow" data-cats="toilet"><label class="hchk"><input type="checkbox" id="hf-depot-c_emptied" data-hg="depot" data-hk="c_emptied"><span>Pumped out, washed down and restocked</span></label></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Result</label><select id="hf-depot-result" data-hg="depot" data-hk="result" onchange="hireCalc()"><option value="">Select…</option><option>Ready to hire</option><option>Needs service or repair</option><option>Out of service</option></select></div></div><div class="hrow" data-cats="plant machine toilet"><div class="field"><label>Notes</label><textarea id="hf-depot-notes" data-hg="depot" data-hk="notes" rows="2" placeholder="e.g. hydraulic hose weeping, needs a new seat"></textarea></div></div>
+        </div>
+        <div class="sc bin-only">
           <div class="stitle"><i class="ti ti-building-warehouse"></i>Disposal</div>
           <div class="r2">
             <div class="field"><label>Disposal date</label><input type="date" id="f-dis-date"></div>
@@ -595,7 +621,7 @@ canvas{display:none}
             <div style="font-size:10px;color:#888;margin-top:3px">The tip / recycler receipt amount before GST. Used to total disposal costs per site for the client. Leave blank if there was no charge.</div>
           </div>
         </div>
-        <div class="sc" id="wc-card">
+        <div class="sc bin-only" id="wc-card">
           <div class="stitle"><i class="ti ti-percentage"></i>What was in the bin? (must total 100%)</div>
           <div class="cbm-note"><i class="ti ti-info-circle"></i> Estimate the % of the tipped load for each material you can see — leave the rest at 0. For each material you enter, confirm where it went: Recycled, Reused or Landfill (a usual destination is pre-selected — change it if it's wrong).</div>
           <div id="wc-groups"></div>
@@ -605,7 +631,7 @@ canvas{display:none}
           <div class="venm-alert hidden" id="wc-haz" style="background:#fdecea;border-left-color:#E24B4A;color:#7a1f1f"><i class="ti ti-alert-octagon"></i> Contaminated / suspect material flagged — do not tip as clean fill. Add a photo and a note in comments so the office can follow up.</div>
         </div>
         <div class="sc">
-          <div class="stitle"><i class="ti ti-truck-unloading"></i>Tipped waste photos
+          <div class="stitle"><i class="ti ti-truck-unloading"></i><span id="t-tip-photo" data-orig="Tipped waste photos" data-hire="Depot photos (cleaned, optional)">Tipped waste photos</span>
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Add as many as needed · Auto-stamped</span>
           </div>
           <div class="pzone-row">
@@ -617,7 +643,7 @@ canvas{display:none}
           <div class="pgrid" id="pg-tip"></div>
           <div id="pg-tip-existing"></div>
         </div>
-        <div class="sc">
+        <div class="sc bin-only">
           <div class="stitle"><i class="ti ti-receipt"></i>Receipt / weighbridge docket photos
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Add as many as needed · Auto-stamped</span>
           </div>
@@ -831,6 +857,8 @@ let currentDriver = null;  // {id, auth_user_id, name, phone, sigImg, email}
 let _realtimeChannel = null;
 
 const STAGE_LABELS = ['','Order received','Skip bin delivered','Waste pickup','Disposal','Complete'];
+const HIRE_STAGE_LABELS = ['','Hire booked','On hire','Returned','Depot check','Hire complete'];
+const HIRE_STAGE_NEXT = ['','Hire out →','Return →','Depot check →','Submit docket',''];
 const STAGE_NEXT   = ['','Continue delivery →','Continue pickup →','Continue disposal →','Submit docket',''];
 const STAGE_CLASS  = ['','stage-order','stage-delivery','stage-pickup','stage-disposal','stage-complete'];
 const STAGE_NEXT_CLASS = ['','','orange','orange','teal','teal'];
@@ -839,7 +867,7 @@ const STAGE_NEXT_CLASS = ['','','orange','orange','teal','teal'];
 // on the login screen and in the top bar so Al/drivers can tell — just by
 // looking — whether their phone is showing this build or a cached older one,
 // instead of guessing. Update the date/number whenever this file is edited.
-const APP_BUILD = 'build 2026-11-23.3';
+const APP_BUILD = 'build 2026-11-28.1';
 (function stampBuild(){
   const tags = ['app-build-tag','login-build-tag'];
   tags.forEach(id => { const el = document.getElementById(id); if(el) el.textContent = APP_BUILD; });
@@ -917,7 +945,8 @@ function renderClientJobs(jobList, filedJobs) {
 
 function jobCard(j) {
   const progSegs = [1,2,3,4].map(s => `<div class="prog-seg ${s<j.stage?'done':s===j.stage?'active':''}"></div>`).join('');
-  const nextLabel = j.stage < 5 ? STAGE_NEXT[j.stage] : 'Completed';
+  const isHire = j.jobType === 'hire';
+  const nextLabel = j.stage < 5 ? (isHire ? HIRE_STAGE_NEXT : STAGE_NEXT)[j.stage] : 'Completed';
   const nextClass = STAGE_NEXT_CLASS[j.stage] || '';
   const bins = (j.bins_pu&&j.bins_pu.length ? j.bins_pu : j.bins_del)||[];
   const binsLabel = bins.map(b=>'Bin '+b).join(', ') || '—';
@@ -932,7 +961,7 @@ function jobCard(j) {
     <div class="job-card-top">
       <div><div class="job-site">${j.site}</div><div class="job-id">${j.id} · ${fmtD(j.date)}</div></div>
       <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
-        <span class="job-stage-pill ${STAGE_CLASS[j.stage]}">${STAGE_LABELS[j.stage]}</span>
+        <span class="job-stage-pill ${STAGE_CLASS[j.stage]}">${(isHire ? HIRE_STAGE_LABELS : STAGE_LABELS)[j.stage]}</span>
         <div style="display:flex;gap:6px">
           ${moveBtn}
           <button class="void-btn" onclick="event.stopPropagation();openVoidJobModal('${j.id}')" title="Void job"><i class="ti ti-trash"></i></button>
@@ -941,9 +970,10 @@ function jobCard(j) {
     </div>
     <div class="job-progress">${progSegs}</div>
     <div class="job-meta">
-      <div class="job-tag"><i class="ti ti-box"></i>${j.binType}</div>
+      ${isHire ? `<div class="job-tag hire-pill"><i class="ti ti-tool"></i>${esc((j.hire && j.hire.code ? j.hire.code + ' · ' : '') + ((j.hire && j.hire.name) || j.binType))}</div>
+      <div class="job-tag"><i class="ti ti-calendar"></i>${esc(hireFmtD(j.date))} to ${esc(hireFmtD(j.pickupScheduled))}</div>${j.hire && j.hire.hireType ? `<div class="job-tag">${esc(j.hire.hireType)}</div>` : ''}` : `<div class="job-tag"><i class="ti ti-box"></i>${j.binType}</div>
       <div class="job-tag"><i class="ti ti-trash"></i>${j.wasteType}</div>
-      <div class="job-tag"><i class="ti ti-stack-2"></i>${binsLabel}</div>
+      <div class="job-tag"><i class="ti ti-stack-2"></i>${binsLabel}</div>`}
     </div>
     ${orderInfoHtml(j)}
     <div class="signoff-row">${signoffSummary(j)}</div>
@@ -1017,7 +1047,9 @@ function continueJob(jobId) {
   onClientChange(j.site);
   document.getElementById('f-location').value = j.site;
   document.getElementById('f-date').value = j.date;
+  hireEnsureOption(j);
   document.getElementById('f-bintype').value = j.binType;
+  hireClearFields(); hireFillFields(j);
   selWasteTypes = new Set((j.wasteType||'Construction').split(',').map(s=>s.trim()).filter(Boolean));
   if(selWasteTypes.size === 0) selWasteTypes.add('Construction');
   renderWasteTypePicker();
@@ -1104,7 +1136,9 @@ function editSubmittedJob(jobId) {
   onClientChange(j.site);
   document.getElementById('f-location').value = j.site;
   document.getElementById('f-date').value = j.date;
+  hireEnsureOption(j);
   document.getElementById('f-bintype').value = j.binType;
+  hireClearFields(); hireFillFields(j);
   selWasteTypes = new Set((j.wasteType||'Construction').split(',').map(s=>s.trim()).filter(Boolean));
   if(selWasteTypes.size === 0) selWasteTypes.add('Construction');
   renderWasteTypePicker();
@@ -1298,6 +1332,7 @@ function goStep(n) {
     if(sg) { sg.className='sseg'; if(i<n)sg.classList.add('done'); else if(i===n)sg.classList.add('active'); }
   });
   curStep = n;
+  syncHireUI();
   if(_formDirty) scheduleDraftSave();
   document.getElementById('form-sub').textContent = 'Step '+n+' of 4';
   if(n===2 && !document.getElementById('bgd')) bld('bpd','d');
@@ -1968,6 +2003,7 @@ function resetForm() {
   const qNotes = document.getElementById('f-quote-notes'); if(qNotes) qNotes.value = '';
   const qChk = document.getElementById('f-is-quote'); if(qChk) qChk.checked = false;
   const qTray = document.getElementById('quote-tray'); if(qTray) qTray.classList.add('hidden');
+  hireClearFields();
   currentSigs = {};
   unlockAllSteps();
   ['sig-del','sig-pu','sig-dis'].forEach(id=>renderSigBox(id, null, false));
@@ -2292,6 +2328,10 @@ function rowToJob(row) {
     weight: row.weight || null,
     cbm: row.cbm || null,
     isQuote: !!row.is_quote,
+    jobType: row.job_type || 'bin',
+    hireItemId: row.hire_item_id || null,
+    hire: row.hire || null,
+    pickupScheduled: row.pickup_scheduled || '',
     quoteItems: row.quote_items || [],
     quoteNotes: row.quote_notes || '',
     sigs: sigsOut,
@@ -2345,6 +2385,7 @@ function jobToRow(job, stageKey) {
     weight: job.weight || null,
     cbm: job.cbm || null,
     is_quote: !!job.isQuote,
+    ...(job.jobType === 'hire' ? { job_type: 'hire', hire_item_id: job.hireItemId || null, hire: job.hire || null } : {}),
     quote_items: job.quoteItems || [],
     quote_notes: job.quoteNotes || null,
     sigs: sigsOut,
@@ -3060,6 +3101,108 @@ function orderInfoHtml(j) {
 }
 
 // ── SAVE & EXIT (per stage) ──
+
+// ── EQUIPMENT & PORTABLE TOILET HIRE ───────────────────────────────────────
+// A hire job moves through the same stages as a bin: order → delivery ("hire out") →
+// pickup ("return") → depot. The existing step screens are reused; hire-only cards
+// are shown and bin-only cards hidden when the open docket has jobType === 'hire'.
+// Checklist answers live in docket.hire = { itemId, code, name, category, hireType, po, out:{}, ret:{}, depot:{} }.
+function currentHireJob(){
+  const id = editingJobId || editingSubmittedId; if(!id) return null;
+  const j = jobs.find(x => x.id === id) || submittedJobs.find(x => x.id === id);
+  return (j && j.jobType === 'hire') ? j : null;
+}
+function hireFmtD(d){ if(!d) return '—'; const p = String(d).split('-'); return p.length === 3 ? parseInt(p[2]) + '/' + parseInt(p[1]) : d; }
+function syncHireUI(){
+  const f = document.getElementById('scr-form'); if(!f) return;
+  const j = currentHireJob();
+  f.classList.toggle('hire-mode', !!j);
+  const labels = j ? ['Order','Hire out','Return','Depot'] : ['Order','Delivery','Pickup','Disposal'];
+  labels.forEach((t, i) => { const sg = document.getElementById('sg' + (i + 1)); if(sg) sg.textContent = t; });
+  ['arr','pu','tip'].forEach(z => { const e = document.getElementById('t-' + z + '-photo'); if(e) e.textContent = j ? e.dataset.hire : e.dataset.orig; });
+  if(!j){ return; }
+  const h = j.hire || {};
+  const cat = h.category || 'plant';
+  const catName = { toilet:'Portable toilet', plant:'Small plant', machine:'Machine' }[cat] || cat;
+  const html = '<b>' + esc((h.code ? h.code + ' · ' : '') + (h.name || j.binType || 'Hire item')) + '</b><br>' + esc(catName) +
+    ' · ' + esc(hireFmtD(j.date)) + ' to ' + esc(hireFmtD(j.pickupScheduled)) +
+    (h.hireType ? ' · ' + esc(h.hireType) : '') + (h.po ? ' · PO ' + esc(h.po) : '');
+  document.querySelectorAll('.hire-banner').forEach(b => { b.innerHTML = html; });
+  document.querySelectorAll('.hrow').forEach(r => {
+    const cats = (r.dataset.cats || '').split(' ');
+    r.style.display = cats.includes(cat) ? '' : 'none';
+  });
+  hireCalc();
+}
+function hireFillFields(j){
+  const h = (j && j.hire) || {};
+  document.querySelectorAll('#scr-form [data-hg]').forEach(el => {
+    const v = (h[el.dataset.hg] || {})[el.dataset.hk];
+    if(el.type === 'checkbox') el.checked = !!v; else el.value = (v == null ? '' : v);
+  });
+}
+function hireClearFields(){
+  document.querySelectorAll('#scr-form [data-hg]').forEach(el => { if(el.type === 'checkbox') el.checked = false; else el.value = ''; });
+}
+function hireCalc(){
+  const o = parseFloat((document.getElementById('hf-out-hours') || {}).value);
+  const r = parseFloat((document.getElementById('hf-ret-hours') || {}).value);
+  const el = document.getElementById('hire-hours-used'); if(!el) return;
+  el.textContent = (isFinite(o) && isFinite(r)) ? (r >= o ? 'Hours used on this hire: ' + (Math.round((r - o) * 10) / 10) : 'Check the hour meter: return reading is lower than going out.') : '';
+}
+function hireEnsureOption(j){
+  if(!j || j.jobType !== 'hire') return;
+  const s = document.getElementById('f-bintype'); if(!s) return;
+  if(![...s.options].some(o => o.value === j.binType)){ const o = document.createElement('option'); o.textContent = j.binType; o.value = j.binType; s.appendChild(o); }
+}
+function gatherHire(){
+  const j = currentHireJob(); if(!j) return null;
+  const h = JSON.parse(JSON.stringify(j.hire || {}));
+  h.out = h.out || {}; h.ret = h.ret || {}; h.depot = h.depot || {};
+  document.querySelectorAll('#scr-form [data-hg]').forEach(el => {
+    h[el.dataset.hg][el.dataset.hk] = (el.type === 'checkbox') ? el.checked : el.value;
+  });
+  const o = parseFloat(h.out.hours), r = parseFloat(h.ret.hours);
+  h.hoursUsed = (isFinite(o) && isFinite(r) && r >= o) ? Math.round((r - o) * 10) / 10 : null;
+  return h;
+}
+// Returns an error message when a signed hire step is missing something the office needs.
+function hireValidate(stageKey, h){
+  const cat = h.category || 'plant', pm = (cat !== 'toilet');
+  if(stageKey === 'delivery'){
+    if(pm && h.out.hours === '') return 'Enter the hour meter reading before signing the hire out.';
+    if(pm && !h.out.fuel) return 'Choose the fuel level before signing the hire out.';
+    if(!h.out.c_visual && !(h.out.damage || '').trim()) return 'Tick that you walked around it, or write down the existing damage.';
+  }
+  if(stageKey === 'pickup'){
+    if(pm && h.ret.hours === '') return 'Enter the hour meter reading on return before signing.';
+    if(pm && !h.ret.fuel) return 'Choose the fuel level on return before signing.';
+    if(!h.ret.damage_new) return 'Choose whether there is new damage.';
+    if(h.ret.damage_new === 'New damage' && !(h.ret.damage || '').trim()) return 'Describe the new damage before signing.';
+    if(!h.ret.clean) return 'Choose the cleanliness before signing.';
+  }
+  if(stageKey === 'disposal'){
+    if(!h.depot.result) return 'Choose the result: ready to hire, needs service, or out of service.';
+  }
+  return '';
+}
+// Keep the equipment register in step with what the driver just signed.
+async function hireAfterSave(job, stageKey, hasSig){
+  if(!hasSig || job.jobType !== 'hire' || !job.hireItemId) return;
+  let status = null;
+  if(stageKey === 'delivery') status = 'on_hire';
+  else if(stageKey === 'pickup') status = 'returned';
+  else if(stageKey === 'disposal'){
+    const r = (job.hire && job.hire.depot && job.hire.depot.result) || '';
+    status = r === 'Ready to hire' ? 'ready' : 'out_of_service';
+  }
+  if(!status) return;
+  try {
+    const { error } = await sb.from('hire_items').update({ status, updated_at: new Date().toISOString() }).eq('id', job.hireItemId);
+    if(error) throw error;
+  } catch(e){ console.error('hire item status', e); showToast('Saved, but the equipment list status did not update — tell the office.'); }
+}
+
 function gatherFormData() {
   return {
     client: document.getElementById('f-client').value || '',
@@ -3068,7 +3211,8 @@ function gatherFormData() {
     site: getSiteValue() || '',
     date: document.getElementById('f-date').value || '',
     binType: document.getElementById('f-bintype').value || '',
-    wasteType: [...selWasteTypes].join(', '),
+    wasteType: currentHireJob() ? 'Hire' : [...selWasteTypes].join(', '),
+    ...(currentHireJob() ? { hire: gatherHire() } : {}),
     comments: document.getElementById('f-comments').value || '',
     siteContact: (document.getElementById('f-site-contact')?.value || '').trim(),
     deliveryWindow: document.getElementById('f-window')?.value || '',
@@ -3165,8 +3309,13 @@ async function saveAndExit(stageKey) {
         if(!ooEl || !ooEl.value) { showInlineAlert(1, 'Enter the one-off client name.'); return; }
       }
     }
-    await checkWeightUnits();
-    if(stageKey === 'disposal') {
+    const _hj = currentHireJob();
+    if(_hj && hasSig && stageKey !== 'order') {
+      const _hMsg = hireValidate(stageKey, gatherHire());
+      if(_hMsg) { showInlineAlert(STAGE_KEY_TO_NUM[stageKey] === 5 ? 4 : STAGE_KEY_TO_NUM[stageKey], _hMsg); return; }
+    }
+    if(!_hj) await checkWeightUnits();
+    if(stageKey === 'disposal' && !_hj) {
       const wcTot = wasteCompTotal();
       if(wcTot > 100) { showInlineAlert(4, 'Waste breakdown adds up to '+wcTot+'% — it must not be more than 100%.'); return; }
       if(hasSig && wcTot === 100) { const miss = wasteCompMissingDest(); if(miss.length) { showInlineAlert(4, 'Choose Recycled, Reused or Landfill for every material you entered.'); return; } }
@@ -3220,6 +3369,7 @@ async function saveAndExit(stageKey) {
       if(!editingJobId) { const idx = jobs.findIndex(j => j.id === job.id); if(idx>-1) jobs.splice(idx, 1); }
       return;
     }
+    await hireAfterSave(job, stageKey, hasSig);
     if(stageKey === 'order') registerNewSiteIfNeeded(FOLDERS.find(f => f.name === data.client));
     // Upload any buffered photos
     const photosFailed = await uploadDocketPhotos(job.id);
