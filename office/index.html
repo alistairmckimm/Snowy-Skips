@@ -637,6 +637,8 @@ table.t tbody tr:hover{background:#f7f9fc}
     <div id="nd-hire-block" style="display:none;background:#fff8e1;border-left:3px solid #FAC775;border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:11px">
       <div class="fld"><label>Equipment *</label><select id="nd-hire-item" onchange="ndHireHint()"></select><div class="sm" id="nd-hire-hint" style="color:var(--mt);margin-top:4px"></div></div>
       <div class="fld"><label>Hire type</label><select id="nd-hire-type"><option>Dry hire</option><option>Wet hire (with operator)</option></select></div>
+      <div id="nd-hire-wind" style="display:none;background:#fff0d6;color:#633806;border-radius:8px;padding:8px 10px;font-size:12px;margin-bottom:10px"><b>Windy area.</b> Agree the spot with the client now: behind a building or away from the prevailing wind, whether the truck can get alongside, and what it can be tethered to (tree, building, post).</div>
+      <div class="fld"><label>Placement plan <span style="font-weight:400;color:var(--mt)">— required for toilets</span></label><textarea id="nd-hire-placement" rows="2" placeholder="e.g. Beside the small tree at the back of the block, tethered to the tree. Truck reaches it from the driveway. Sheltered from the westerly."></textarea></div>
       <div class="fld" style="margin-bottom:6px"><label>Customer PO / reference (optional)</label><input type="text" id="nd-hire-po" placeholder="e.g. PO 4471"></div>
       <div class="sm" style="color:#633806">Use <b>Date</b> as the day it goes out and <b>Planned pickup date</b> as the day it comes back (required for hire).</div>
     </div>
@@ -4024,7 +4026,7 @@ function openNewDocket(){
   renderNdQuotePhotoCount();
   $('nd-request-review').checked = false;
   $('nd-is-hire').checked = false; toggleNdHire();
-  $('nd-hire-po').value = '';
+  $('nd-hire-po').value = ''; $('nd-hire-placement').value = '';
   $('nd-bk').classList.add('on');
   $('nd-drawer').classList.add('on');
   // Listen for client change to toggle one-off block
@@ -4139,7 +4141,8 @@ async function saveNewDocket(){
     if(endD < date){ err.textContent = 'The pickup date is before the start date.'; err.classList.add('show'); return; }
     const clash = DOCKETS.find(x => x.job_type === 'hire' && x.hire_item_id === it.id && !x.voided && (x.stage||1) < 5 && x.date <= endD && (x.pickup_scheduled || x.date) >= date);
     if(clash){ err.textContent = it.name + ' is already booked ' + fmtDate(clash.date) + ' to ' + fmtDate(clash.pickup_scheduled || clash.date) + ' (' + clientNameOf(clash) + ', ' + clash.id + '). Pick different dates or another item.'; err.classList.add('show'); return; }
-    hireInfo = { itemId: it.id, binLabel: 'Hire: ' + it.name, hire: { itemId: it.id, code: it.code, name: it.name, category: it.category, hireType: $('nd-hire-type').value, po: $('nd-hire-po').value.trim(), out: {}, ret: {}, depot: {} } };
+    if(it.category === 'toilet' && !$('nd-hire-placement').value.trim()){ err.textContent = 'Add a placement plan for the toilet: where it goes, what it will be tethered to, and truck access.'; err.classList.add('show'); return; }
+    hireInfo = { itemId: it.id, binLabel: 'Hire: ' + it.name, hire: { itemId: it.id, code: it.code, name: it.name, category: it.category, hireType: $('nd-hire-type').value, po: $('nd-hire-po').value.trim(), placement: $('nd-hire-placement').value.trim(), out: {}, ret: {}, depot: {} } };
   }
   const isQuote = !isHire && $('nd-is-quote').checked;
   const quoteItems = isQuote ? ndQuoteItems.filter(it => (it.desc && it.desc.trim()) || (parseFloat(it.price)||0) > 0) : [];
@@ -4254,6 +4257,7 @@ const HIRE_LABELS = {
   hours:'Hour meter (hrs)', fuel:'Fuel level', attach:'Attachments handed over', attach_ok:'Attachments', attach_notes:'Missing items',
   c_visual:'Walk-around done, no damage', c_guards:'Guards / safety devices OK', c_leaks:'No fluid leaks', c_level:'Set level and secured', c_stock:'Clean, empty, stocked',
   c_instr:'Safety briefing given', c_ticket:'Operator ticket sighted', c_pumped:'Pumped out before transport', c_sealed:'Sealed for transport',
+  c_sheltered:'Placed away from prevailing wind', c_tether:'Tethered to a solid fixing', tether_to:'Tethered to', tether_reason:'Not tethered, reason', c_upright:'Found upright and still tethered',
   c_cleaned:'Cleaned and washed', c_checked:'Checked / serviced', c_refuelled:'Refuelled', c_emptied:'Pumped out, washed, restocked',
   damage_new:'Damage', damage:'Damage / notes', clean:'Cleanliness', notes:'Notes', result:'Result'
 };
@@ -4352,6 +4356,8 @@ function toggleNdHire(){
 function ndHireHint(){
   const h = $('nd-hire-hint'); if(!h) return;
   const id = $('nd-hire-item').value;
+  const sel = HIRE_ITEMS.find(i => i.id === id);
+  const wn = $('nd-hire-wind'); if(wn) wn.style.display = (sel && sel.category === 'toilet') ? '' : 'none';
   if(!HIRE_ITEMS.some(i => i.active)){ h.textContent = window._hireMissing ? 'Equipment table not set up yet (migration_015).' : 'No equipment listed yet — add some on the Hire equipment screen first.'; return; }
   if(!id){ h.textContent = ''; return; }
   const bk = hireBookingsFor(id);
@@ -4378,6 +4384,7 @@ function hireDetailsHtml(d){
       fieldRow('Hire period', fmtDate(d.date) + ' to ' + fmtDate(d.pickup_scheduled)) +
       fieldRow('Hire type', h.hireType) +
       fieldRow('Customer PO', h.po) +
+      (h.placement ? fieldRow('Placement plan', h.placement) : '') +
       fieldRow('Hours used', h.hoursUsed) +
     '</div>' + dmg + clean +
     phase('out', 'Hire out checklist', 2) + phase('ret', 'Return checklist', 3) + phase('depot', 'Back at the depot', 4) +
