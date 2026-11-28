@@ -277,6 +277,11 @@ table.t tbody tr:hover{background:#f7f9fc}
   .sb-un,.sb-role{display:none}
   .drawer{width:100%}
 }
+
+#nd-drawer.nd-hire-on .nd-bin-only{display:none !important}
+.hire-sec-t{font-size:11px;font-weight:700;color:var(--mt);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
+.hire-alert{background:#fbe1e0;color:#7d2424;border-radius:8px;padding:8px 10px;font-size:12px;margin:8px 0}
+.hi-st{font-size:12px;padding:4px 6px;border-radius:6px;border:1px solid #ddd;background:#fff}
 </style>
 </head>
 <body>
@@ -299,6 +304,7 @@ table.t tbody tr:hover{background:#f7f9fc}
       <div class="sb-item" id="nav-clients" onclick="showScreen('clients')"><i class="ti ti-building"></i><span>Clients</span></div>
       <div class="sb-item" id="nav-drivers" onclick="showScreen('drivers')"><i class="ti ti-users"></i><span>Drivers</span></div>
       <div class="sb-sec">Operations</div>
+      <div class="sb-item" id="nav-hire" onclick="showScreen('hire')"><i class="ti ti-tool"></i><span>Hire equipment</span></div>
       <div class="sb-item" id="nav-binmap" onclick="showScreen('binmap')"><i class="ti ti-map-pin"></i><span>Bin map</span></div>
       <div class="sb-item" id="nav-binqr" onclick="showScreen('binqr')"><i class="ti ti-qrcode"></i><span>Bin QR codes</span></div>
       <div class="sb-item" id="nav-reviews" onclick="showScreen('reviews')"><i class="ti ti-star"></i><span>Google reviews</span></div>
@@ -355,6 +361,22 @@ table.t tbody tr:hover{background:#f7f9fc}
         <table class="t" id="cl-tbl">
           <thead><tr><th>Name</th><th>Contact</th><th>Short code</th><th>Icon</th><th>Type</th><th>Waste reporting</th><th>Status</th><th>Created</th><th style="width:190px">Actions</th></tr></thead>
           <tbody id="cl-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- HIRE EQUIPMENT SCREEN -->
+    <section class="scr" id="scr-hire">
+      <div class="kb-toolbar">
+        <label class="chk" style="margin:0"><input type="checkbox" id="hi-showArchived" onchange="renderHire()"> Show archived</label>
+        <span style="flex:1"></span>
+        <button class="btn-p" onclick="openHireItemModal()"><i class="ti ti-plus"></i> Add equipment</button>
+      </div>
+      <div class="sm" id="hi-note" style="color:var(--mt);margin:0 0 10px">Everything you hire out lives here. To book one, make a new docket and tick "equipment / portable toilet hire". The driver does the hire-out, return and depot checklists in the driver app, and the status below updates itself.</div>
+      <div class="tbl-wrap">
+        <table class="t" id="hi-tbl">
+          <thead><tr><th>Code</th><th>Item</th><th>Type</th><th>Status</th><th>Bookings</th><th>Notes</th><th style="width:150px">Actions</th></tr></thead>
+          <tbody id="hi-body"></tbody>
         </table>
       </div>
     </section>
@@ -611,6 +633,13 @@ table.t tbody tr:hover{background:#f7f9fc}
       <input type="text" id="nd-site-new" placeholder="Type the new site name" style="display:none;margin-top:6px">
       <div class="sm" id="nd-site-hint" style="display:none;color:var(--mt);margin-top:4px">Certified builder — pick this project's site, or "+ Add new site" if it's not listed yet.</div>
     </div>
+    <label class="quote-toggle"><input type="checkbox" id="nd-is-hire" onchange="toggleNdHire()"><span>This is equipment / portable toilet hire (not a bin)</span></label>
+    <div id="nd-hire-block" style="display:none;background:#fff8e1;border-left:3px solid #FAC775;border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:11px">
+      <div class="fld"><label>Equipment *</label><select id="nd-hire-item" onchange="ndHireHint()"></select><div class="sm" id="nd-hire-hint" style="color:var(--mt);margin-top:4px"></div></div>
+      <div class="fld"><label>Hire type</label><select id="nd-hire-type"><option>Dry hire</option><option>Wet hire (with operator)</option></select></div>
+      <div class="fld" style="margin-bottom:6px"><label>Customer PO / reference (optional)</label><input type="text" id="nd-hire-po" placeholder="e.g. PO 4471"></div>
+      <div class="sm" style="color:#633806">Use <b>Date</b> as the day it goes out and <b>Planned pickup date</b> as the day it comes back (required for hire).</div>
+    </div>
     <div class="fld">
       <label>Date</label>
       <input type="date" id="nd-date">
@@ -619,7 +648,7 @@ table.t tbody tr:hover{background:#f7f9fc}
       <label>Planned pickup date <span style="font-weight:400;color:var(--mt)">— optional, shows on the calendar</span></label>
       <input type="date" id="nd-pickup">
     </div>
-    <div class="fld">
+    <div class="fld nd-bin-only">
       <label>Bin type</label>
       <select id="nd-bintype">
         <option>Skip Bin</option>
@@ -630,7 +659,7 @@ table.t tbody tr:hover{background:#f7f9fc}
         <option>Trailer 8x5</option>
       </select>
     </div>
-    <div class="fld">
+    <div class="fld nd-bin-only">
       <label>Waste type <span style="font-weight:400;color:var(--mt)">— tap all that apply</span></label>
       <div class="wt-grid" id="nd-wt-grid"></div>
     </div>
@@ -663,7 +692,7 @@ table.t tbody tr:hover{background:#f7f9fc}
       <div id="nd-att-list"></div>
     </div>
     <label class="quote-toggle"><input type="checkbox" id="nd-request-review"><span>Show the "Request Google review" button on this order once completed</span></label>
-    <label class="quote-toggle"><input type="checkbox" id="nd-is-quote" onchange="toggleNdQuoteTray()"><span>This is a quotation — no bin booked yet</span></label>
+    <label class="quote-toggle nd-bin-only"><input type="checkbox" id="nd-is-quote" onchange="toggleNdQuoteTray()"><span>This is a quotation — no bin booked yet</span></label>
     <div id="nd-quote-tray" style="display:none">
       <div class="fld" style="margin-bottom:6px"><label>Quote items</label></div>
       <div id="nd-qi-list"></div>
@@ -897,6 +926,30 @@ table.t tbody tr:hover{background:#f7f9fc}
     <div class="mdl-foot">
       <button class="btn-s" onclick="closeClientModal()">Cancel</button>
       <button class="btn-p" onclick="saveClient()" id="cm-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- HIRE ITEM MODAL -->
+<div class="mdl-bk" id="hi-bk">
+  <div class="mdl">
+    <div class="mdl-head"><h3 id="hi-title">Add equipment</h3><button class="btn-x" onclick="closeHireItemModal()"><i class="ti ti-x"></i></button></div>
+    <div class="mdl-body">
+      <div class="fld"><label>Code *</label><input type="text" id="hi-code" placeholder="e.g. TOILET-01 or EXC-01 (painted on the item)"></div>
+      <div class="fld"><label>Name *</label><input type="text" id="hi-name" placeholder="e.g. Portable toilet, 1.7t mini excavator, power broom"></div>
+      <div class="fld"><label>Type</label>
+        <select id="hi-cat">
+          <option value="toilet">Portable toilet</option>
+          <option value="plant">Small plant (power broom, demo saw, etc.)</option>
+          <option value="machine">Machine (mini excavator, larger)</option>
+        </select>
+      </div>
+      <div class="fld"><label>Notes (optional)</label><textarea id="hi-notes" placeholder="e.g. serial number, attachments that go with it, rate"></textarea></div>
+      <div class="err" id="hi-err"></div>
+    </div>
+    <div class="mdl-foot">
+      <button class="btn-s" onclick="closeHireItemModal()">Cancel</button>
+      <button class="btn-p" onclick="saveHireItem()" id="hi-save">Save</button>
     </div>
   </div>
 </div>
@@ -1386,7 +1439,7 @@ function showScreen(s){
   $('scr-'+s).classList.add('active');
   document.querySelectorAll('.sb-item').forEach(e=>e.classList.remove('active'));
   const navEl = $('nav-'+s); if(navEl) navEl.classList.add('active');
-  const titles = { dockets:'Dockets', clients:'Clients', drivers:'Drivers', audit:'Audit log', settings:'Settings', ncrs:'Nonconformances', venm:'VENM certificates', iso:'ISO 14001 audits', binmap:'Bin map', binqr:'Bin QR codes', reviews:'Google reviews' };
+  const titles = { dockets:'Dockets', clients:'Clients', drivers:'Drivers', audit:'Audit log', settings:'Settings', ncrs:'Nonconformances', venm:'VENM certificates', iso:'ISO 14001 audits', hire:'Hire equipment', binmap:'Bin map', binqr:'Bin QR codes', reviews:'Google reviews' };
   $('tb-title').textContent = titles[s] || s;
   if(s==='dockets') renderBoard();
   if(s==='clients') renderClients();
@@ -1395,6 +1448,7 @@ function showScreen(s){
   if(s==='ncrs') loadNCRs();
   if(s==='venm') loadVENM();
   if(s==='iso') loadISO();
+  if(s==='hire'){ renderHire(); loadHireItemsFromDB().then(renderHire); }
   if(s==='binmap') renderBinMap();
   if(s==='reviews') renderReviewQR();
   if(s==='settings') loadCalendarLink();
@@ -1724,7 +1778,7 @@ function openDrawer(docketId){
   activeDocket = d;
   drDetailsEditing = false;
   $('dr-title').textContent = d.id + ' — ' + clientNameOf(d);
-  $('dr-sub').textContent = (STAGE_COLS.find(c=>c.n===(d.stage||1))||{}).label + ' · ' + (d.site||'No site');
+  $('dr-sub').textContent = stageLabelOf(d) + ' · ' + (d.site||'No site');
   drTab('details');
   renderDrawerDetails(d);
   renderDrawerSigs(d);
@@ -1892,7 +1946,7 @@ function renderDrawerDetails(d){
       <div class="dr-sect-t"><i class="ti ti-info-circle"></i>Order</div>
       <div class="dr-grid">
         ${fieldRow('Docket ID', d.id)}
-        ${fieldRow('Stage', (STAGE_COLS.find(c=>c.n===(d.stage||1))||{}).label)}
+        ${fieldRow('Stage', stageLabelOf(d))}
         ${fieldRow('Client', clientNameOf(d))}
         ${ed ? drSiteFieldHtml(d, CLIENTS.find(c=>c.id===d.client_id)) : fieldRow('Site', d.site)}
         ${ed ? dtRow('Order date', 'dr-e-date', d.date, 'date') : fieldRow('Order date', fmtDate(d.date))}
@@ -1901,6 +1955,7 @@ function renderDrawerDetails(d){
         ${fieldRow('Created at', fmtDT(d.created_at))}
       </div>
       ${d.oneoff_name?`<div class="dr-grid">${ed ? edRow('One-off client', 'dr-e-oneoff-name', d.oneoff_name) : fieldRow('One-off client', d.oneoff_name)}${ed ? edRow('Contact', 'dr-e-oneoff-contact', d.oneoff_contact) : fieldRow('Contact', d.oneoff_contact)}</div>`:''}
+      ${hireDetailsHtml(d)}
       ${ed ? edRow('Comments', 'dr-e-comments', d.comments, {type:'textarea'}) : (d.comments?fieldRow('Comments', d.comments):'')}
       ${Object.prototype.hasOwnProperty.call(d,'access_notes') ? `
         <div class="dr-grid">
@@ -3968,6 +4023,8 @@ function openNewDocket(){
   $('nd-quote-photos').value = '';
   renderNdQuotePhotoCount();
   $('nd-request-review').checked = false;
+  $('nd-is-hire').checked = false; toggleNdHire();
+  $('nd-hire-po').value = '';
   $('nd-bk').classList.add('on');
   $('nd-drawer').classList.add('on');
   // Listen for client change to toggle one-off block
@@ -4072,7 +4129,19 @@ async function saveNewDocket(){
   const isGen = client.is_general || /general/i.test(client.name||'');
   if(isGen && !oneoffName){ err.textContent = 'One-off client name is required for General Skip Assignment.'; err.classList.add('show'); return; }
 
-  const isQuote = $('nd-is-quote').checked;
+  const isHire = $('nd-is-hire').checked;
+  let hireInfo = null;
+  if(isHire){
+    const it = HIRE_ITEMS.find(x => x.id === $('nd-hire-item').value);
+    const endD = $('nd-pickup').value;
+    if(!it){ err.textContent = 'Pick the equipment being hired.'; err.classList.add('show'); return; }
+    if(!date || !endD){ err.textContent = 'Hire needs a start date and a planned pickup (end) date.'; err.classList.add('show'); return; }
+    if(endD < date){ err.textContent = 'The pickup date is before the start date.'; err.classList.add('show'); return; }
+    const clash = DOCKETS.find(x => x.job_type === 'hire' && x.hire_item_id === it.id && !x.voided && (x.stage||1) < 5 && x.date <= endD && (x.pickup_scheduled || x.date) >= date);
+    if(clash){ err.textContent = it.name + ' is already booked ' + fmtDate(clash.date) + ' to ' + fmtDate(clash.pickup_scheduled || clash.date) + ' (' + clientNameOf(clash) + ', ' + clash.id + '). Pick different dates or another item.'; err.classList.add('show'); return; }
+    hireInfo = { itemId: it.id, binLabel: 'Hire: ' + it.name, hire: { itemId: it.id, code: it.code, name: it.name, category: it.category, hireType: $('nd-hire-type').value, po: $('nd-hire-po').value.trim(), out: {}, ret: {}, depot: {} } };
+  }
+  const isQuote = !isHire && $('nd-is-quote').checked;
   const quoteItems = isQuote ? ndQuoteItems.filter(it => (it.desc && it.desc.trim()) || (parseFloat(it.price)||0) > 0) : [];
   const quoteNotes = isQuote ? ($('nd-quote-notes').value.trim() || null) : null;
   const quotePhotoFiles = isQuote ? Array.from($('nd-quote-photos').files || []) : [];
@@ -4093,8 +4162,9 @@ async function saveNewDocket(){
       site_lat: geo ? geo.lat : null,
       site_lng: geo ? geo.lng : null,
       date,
-      bin_type: binType,
-      waste_type: wasteType,
+      bin_type: hireInfo ? hireInfo.binLabel : binType,
+      waste_type: hireInfo ? 'Hire' : wasteType,
+      ...(hireInfo ? { job_type: 'hire', hire_item_id: hireInfo.itemId, hire: hireInfo.hire } : {}),
       comments: comments || null,
       site_contact: $('nd-contact').value.trim() || null,
       delivery_window: $('nd-window').value || null,
@@ -4128,6 +4198,7 @@ async function saveNewDocket(){
       delete row.site_contact; delete row.delivery_window; delete row.access_notes; delete row.pickup_scheduled;
       ({ error: insErr } = await sb.from('dockets').insert([row]));
     }
+    if(insErr && isHire && /job_type|hire_item_id|hire/.test(insErr.message || '')) throw new Error('The equipment hire database update (migration_015) has not been run yet.');
     if(insErr) throw insErr;
     registerNdNewSiteIfNeeded(client);
     let attFailCount = 0, attError = '';
@@ -4173,6 +4244,146 @@ async function saveNewDocket(){
   }
 }
 
+
+// ── EQUIPMENT & PORTABLE TOILET HIRE ───────────────────────────────────────
+let HIRE_ITEMS = [];
+const HIRE_CATS = { toilet:'Portable toilet', plant:'Small plant', machine:'Machine' };
+const HIRE_STATUS = { ready:'Ready to hire', on_hire:'On hire', returned:'Returned — depot check due', out_of_service:'Out of service' };
+const HIRE_STAGE_NAMES = ['','Hire booked','On hire','Returned','Depot check','Hire complete','Invoice'];
+const HIRE_LABELS = {
+  hours:'Hour meter (hrs)', fuel:'Fuel level', attach:'Attachments handed over', attach_ok:'Attachments', attach_notes:'Missing items',
+  c_visual:'Walk-around done, no damage', c_guards:'Guards / safety devices OK', c_leaks:'No fluid leaks', c_level:'Set level and secured', c_stock:'Clean, empty, stocked',
+  c_instr:'Safety briefing given', c_ticket:'Operator ticket sighted', c_pumped:'Pumped out before transport', c_sealed:'Sealed for transport',
+  c_cleaned:'Cleaned and washed', c_checked:'Checked / serviced', c_refuelled:'Refuelled', c_emptied:'Pumped out, washed, restocked',
+  damage_new:'Damage', damage:'Damage / notes', clean:'Cleanliness', notes:'Notes', result:'Result'
+};
+function stageLabelOf(d){
+  const n = d.stage || 1;
+  if(d.job_type === 'hire') return HIRE_STAGE_NAMES[n] || '';
+  return (STAGE_COLS.find(c => c.n === n) || {}).label;
+}
+async function loadHireItemsFromDB(){
+  try {
+    const { data, error } = await sb.from('hire_items').select('*').order('code');
+    if(error) throw error;
+    HIRE_ITEMS = data || []; window._hireMissing = false;
+  } catch(e){ console.warn('hire_items', e); HIRE_ITEMS = []; window._hireMissing = true; }
+}
+function hireBookingsFor(id){
+  return DOCKETS.filter(d => d.job_type === 'hire' && d.hire_item_id === id && !d.voided && (d.stage||1) < 5)
+    .sort((a,b) => String(a.date).localeCompare(String(b.date)));
+}
+function renderHire(){
+  const body = $('hi-body'); if(!body) return;
+  const note = $('hi-note');
+  if(window._hireMissing){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--mt)">The equipment table has not been set up yet — run migration_015 in Supabase.</td></tr>'; return; }
+  const showArch = $('hi-showArchived').checked;
+  const rows = HIRE_ITEMS.filter(i => showArch ? true : i.active);
+  if(!rows.length){ body.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--mt)">No equipment yet — click Add equipment to list what you hire out.</td></tr>'; return; }
+  body.innerHTML = rows.map(i => {
+    const bk = hireBookingsFor(i.id);
+    const bkHtml = bk.length ? bk.map(d => '<div style="font-size:11px;color:#555">' + esc(clientNameOf(d)) + ' · ' + esc(fmtDate(d.date)) + ' to ' + esc(fmtDate(d.pickup_scheduled || d.date)) + ((d.stage||1) === 2 ? ' <b>(out now)</b>' : '') + '</div>').join('') : '<span style="color:var(--mt)">—</span>';
+    return '<tr>' +
+      '<td style="font-family:ui-monospace,Menlo,monospace">' + esc(i.code) + '</td>' +
+      '<td>' + esc(i.name) + '</td>' +
+      '<td>' + esc(HIRE_CATS[i.category] || i.category) + '</td>' +
+      '<td><select class="hi-st" onchange="setHireStatus(\'' + esc(i.id) + '\', this.value)">' + Object.keys(HIRE_STATUS).map(k => '<option value="' + k + '"' + (i.status === k ? ' selected' : '') + '>' + esc(HIRE_STATUS[k]) + '</option>').join('') + '</select></td>' +
+      '<td>' + bkHtml + '</td>' +
+      '<td style="color:#555">' + esc(i.notes || '') + '</td>' +
+      '<td><button class="btn-s" onclick="openHireItemModal(\'' + esc(i.id) + '\')">Edit</button> <button class="btn-s" onclick="toggleHireActive(\'' + esc(i.id) + '\',' + (i.active ? 'false' : 'true') + ')">' + (i.active ? 'Archive' : 'Restore') + '</button></td>' +
+      '</tr>';
+  }).join('');
+}
+async function setHireStatus(id, status){
+  const { error } = await sb.from('hire_items').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+  if(error){ showToast('Could not change status: ' + error.message); }
+  else { const it = HIRE_ITEMS.find(x => x.id === id); if(it) it.status = status; showToast('Status updated.'); }
+  renderHire();
+}
+async function toggleHireActive(id, active){
+  const { error } = await sb.from('hire_items').update({ active, updated_at: new Date().toISOString() }).eq('id', id);
+  if(error){ showToast('Could not update: ' + error.message); return; }
+  await loadHireItemsFromDB(); renderHire();
+}
+let _editingHireId = null;
+function openHireItemModal(id){
+  _editingHireId = id || null;
+  const it = id ? HIRE_ITEMS.find(x => x.id === id) : null;
+  $('hi-title').textContent = it ? 'Edit equipment' : 'Add equipment';
+  $('hi-code').value = it ? it.code : '';
+  $('hi-name').value = it ? it.name : '';
+  $('hi-cat').value = it ? it.category : 'plant';
+  $('hi-notes').value = it ? (it.notes || '') : '';
+  $('hi-err').classList.remove('show');
+  $('hi-bk').classList.add('on');
+}
+function closeHireItemModal(){ $('hi-bk').classList.remove('on'); _editingHireId = null; }
+async function saveHireItem(){
+  const err = $('hi-err'); err.classList.remove('show');
+  const code = $('hi-code').value.trim(), name = $('hi-name').value.trim();
+  if(!code || !name){ err.textContent = 'Code and name are required.'; err.classList.add('show'); return; }
+  const rec = { code, name, category: $('hi-cat').value, notes: $('hi-notes').value.trim() || null, updated_at: new Date().toISOString() };
+  $('hi-save').disabled = true;
+  let res;
+  if(_editingHireId) res = await sb.from('hire_items').update(rec).eq('id', _editingHireId);
+  else res = await sb.from('hire_items').insert([rec]);
+  $('hi-save').disabled = false;
+  if(res.error){
+    err.textContent = /duplicate|unique/i.test(res.error.message) ? 'That code is already used by another item.' : 'Save failed: ' + res.error.message;
+    err.classList.add('show'); return;
+  }
+  closeHireItemModal();
+  await loadHireItemsFromDB(); renderHire();
+  showToast('Equipment saved.');
+}
+function toggleNdHire(){
+  const on = $('nd-is-hire').checked;
+  $('nd-drawer').classList.toggle('nd-hire-on', on);
+  $('nd-hire-block').style.display = on ? '' : 'none';
+  if(on){
+    $('nd-is-quote').checked = false; $('nd-quote-tray').style.display = 'none';
+    const sel = $('nd-hire-item');
+    const items = HIRE_ITEMS.filter(i => i.active);
+    sel.innerHTML = '<option value="">— Select equipment —</option>' + items.map(i =>
+      '<option value="' + esc(i.id) + '"' + (i.status === 'out_of_service' ? ' disabled' : '') + '>' + esc(i.code + ' — ' + i.name) + (i.status === 'ready' ? '' : ' (' + HIRE_STATUS[i.status].toLowerCase() + ')') + '</option>').join('');
+    ndHireHint();
+  }
+}
+function ndHireHint(){
+  const h = $('nd-hire-hint'); if(!h) return;
+  const id = $('nd-hire-item').value;
+  if(!HIRE_ITEMS.some(i => i.active)){ h.textContent = window._hireMissing ? 'Equipment table not set up yet (migration_015).' : 'No equipment listed yet — add some on the Hire equipment screen first.'; return; }
+  if(!id){ h.textContent = ''; return; }
+  const bk = hireBookingsFor(id);
+  h.textContent = bk.length ? 'Already booked: ' + bk.map(d => fmtDate(d.date) + ' to ' + fmtDate(d.pickup_scheduled || d.date)).join(', ') : 'No other bookings for this item.';
+}
+function hireDetailsHtml(d){
+  if(d.job_type !== 'hire') return '';
+  const h = d.hire || {};
+  const n = d.stage || 1;
+  const val = v => (v === true ? 'Yes' : v === false ? 'No' : v);
+  const phase = (key, title, minStage) => {
+    const o = h[key] || {};
+    if(n < minStage) return '';
+    const keys = Object.keys(o).filter(k => o[k] !== '' && o[k] != null && (HIRE_LABELS[k]));
+    if(!keys.length) return '';
+    return '<div class="hire-sec-t">' + esc(title) + '</div><div class="dr-grid">' + keys.map(k => fieldRow(HIRE_LABELS[k], val(o[k]))).join('') + '</div>';
+  };
+  const dmg = (h.ret && h.ret.damage_new === 'New damage') ? '<div class="hire-alert"><b>New damage reported on return:</b> ' + esc(h.ret.damage || '(no description)') + '</div>' : '';
+  const clean = (h.ret && h.ret.clean && h.ret.clean !== 'Clean') ? '<div class="hire-alert"><b>Cleanliness on return:</b> ' + esc(h.ret.clean) + '</div>' : '';
+  return '<div class="dr-sect"><div class="dr-sect-t"><i class="ti ti-tool"></i>Hire</div>' +
+    '<div class="dr-grid">' +
+      fieldRow('Equipment', (h.code ? h.code + ' · ' : '') + (h.name || d.bin_type)) +
+      fieldRow('Type', HIRE_CATS[h.category] || h.category) +
+      fieldRow('Hire period', fmtDate(d.date) + ' to ' + fmtDate(d.pickup_scheduled)) +
+      fieldRow('Hire type', h.hireType) +
+      fieldRow('Customer PO', h.po) +
+      fieldRow('Hours used', h.hoursUsed) +
+    '</div>' + dmg + clean +
+    phase('out', 'Hire out checklist', 2) + phase('ret', 'Return checklist', 3) + phase('depot', 'Back at the depot', 4) +
+    '</div>';
+}
+
 // ── INIT ───────────────────────────────────────────────────────────────────
 async function init(){
   try {
@@ -4198,6 +4409,7 @@ async function init(){
     hideLogin();
     await loadClientsFromDB();
     await loadDriversFromDB();
+    await loadHireItemsFromDB();
     await loadDocketsFromDB();
     // Preload NCR count for sidebar badge (non-blocking on error)
     try {
