@@ -465,10 +465,12 @@ canvas{display:none}
           <div class="field"><label>Attachments <span style="font-weight:400;color:#aaa;text-transform:none">— PDFs, plans and photos for the driver</span></label>
             <div class="pzone-row">
               <label class="pzone" for="att-cam"><i class="ti ti-camera"></i><p>Take photo</p></label>
-              <label class="pzone" for="att-file"><i class="ti ti-paperclip"></i><p>PDF, photo or file</p></label>
+              <label class="pzone" for="att-gal"><i class="ti ti-photo"></i><p>Photos</p></label>
+              <label class="pzone" for="att-file"><i class="ti ti-file-type-pdf"></i><p>PDF</p></label>
             </div>
             <input type="file" id="att-cam" accept="image/*" capture="environment" multiple onchange="attAddFiles('f',this)">
-            <input type="file" id="att-file" accept="image/*,application/pdf" multiple onchange="attAddFiles('f',this)">
+            <input type="file" id="att-gal" accept="image/*" multiple onchange="attAddFiles('f',this)">
+            <input type="file" id="att-file" accept="application/pdf,.pdf" multiple onchange="attAddFiles('f',this)">
             <div id="att-list"></div>
           </div>
         </div>
@@ -868,7 +870,7 @@ const STAGE_NEXT_CLASS = ['','','orange','orange','teal','teal'];
 // on the login screen and in the top bar so Al/drivers can tell — just by
 // looking — whether their phone is showing this build or a cached older one,
 // instead of guessing. Update the date/number whenever this file is edited.
-const APP_BUILD = 'build 2026-11-28.2';
+const APP_BUILD = 'build 2026-12-02.1';
 (function stampBuild(){
   const tags = ['app-build-tag','login-build-tag'];
   tags.forEach(id => { const el = document.getElementById(id); if(el) el.textContent = APP_BUILD; });
@@ -2973,11 +2975,41 @@ function attInit(key, containerId, existing){
   ATT_STATES[key] = { cid: containerId, existing: (existing||[]).slice(), pending: [], removed: [] };
   attRender(key);
 }
-function attAddFiles(key, input){
+// Read a picked file into memory straight away. On Android (Samsung's picker especially) a
+// file handed back by the picker can become unreadable by the time Save is pressed, so
+// attachments used to vanish at upload. Photos are also shrunk (long edge 2400px) so a
+// handful of 10MB camera shots upload quickly on mobile data.
+async function attPrepFile(f){
+  const name = f.name || 'file';
+  const type = f.type || (/\.pdf$/i.test(name) ? 'application/pdf' : /\.(jpe?g|png|webp|heic|heif)$/i.test(name) ? 'image/jpeg' : 'application/octet-stream');
+  const buf = await f.arrayBuffer();
+  if(/^image\/(jpeg|png|webp)$/.test(type)){
+    try {
+      const bmp = await createImageBitmap(new Blob([buf], { type }));
+      const scale = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(bmp.width * scale)); cv.height = Math.max(1, Math.round(bmp.height * scale));
+      cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+      if(bmp.close) bmp.close();
+      const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.86));
+      if(blob && blob.size) return new File([blob], name.replace(/\.[A-Za-z0-9]+$/, '') + '.jpg', { type: 'image/jpeg' });
+    } catch(e){ console.warn('attPrepFile resize skipped', e); }
+  }
+  return new File([buf], name, { type });
+}
+async function attAddFiles(key, input){
   const s = ATT_STATES[key]; if(!s) return;
-  Array.from(input.files || []).forEach(f => s.pending.push(f));
+  const files = Array.from(input.files || []);
+  if(!files.length) return;
+  if(typeof showToast === 'function') showToast('Adding ' + files.length + ' file' + (files.length > 1 ? 's' : '') + '…');
+  const bad = [];
+  for(const f of files){
+    try { s.pending.push(await attPrepFile(f)); attRender(key); }
+    catch(e){ console.error('attachment read', e); bad.push(f.name || 'a file'); }
+  }
   input.value = '';
   attRender(key);
+  if(bad.length && typeof showToast === 'function') showToast('Could not read ' + bad.join(', ') + '. Try again, or use Take photo.');
 }
 function attRemoveExisting(key, i){ const s = ATT_STATES[key]; if(!s) return; s.removed.push(s.existing.splice(i,1)[0]); attRender(key); }
 function attRemovePending(key, i){ const s = ATT_STATES[key]; if(!s) return; s.pending.splice(i,1); attRender(key); }
