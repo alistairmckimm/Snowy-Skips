@@ -543,6 +543,7 @@ canvas{display:none}
 
       <!-- STEP 3 -->
       <div id="st3" class="hidden">
+        <div class="sc bin-only" style="background:#fff6e5;border-color:#f0c060;font-size:12.5px;line-height:1.5;color:#5a3d00"><b>Windy day?</b> If the wind picks up heavily, phone Cooma Landfill before you leave to check the tip face is open, then unload there.</div>
         <div class="sc">
           <div class="stitle"><i class="ti ti-package-export"></i>Waste pickup</div>
           <div class="r2">
@@ -870,7 +871,7 @@ const STAGE_NEXT_CLASS = ['','','orange','orange','teal','teal'];
 // on the login screen and in the top bar so Al/drivers can tell — just by
 // looking — whether their phone is showing this build or a cached older one,
 // instead of guessing. Update the date/number whenever this file is edited.
-const APP_BUILD = 'build 2026-12-02.1';
+const APP_BUILD = 'build 2026-12-03.1';
 (function stampBuild(){
   const tags = ['app-build-tag','login-build-tag'];
   tags.forEach(id => { const el = document.getElementById(id); if(el) el.textContent = APP_BUILD; });
