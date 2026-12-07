@@ -4515,6 +4515,36 @@ async function _urlToDataURL(url){
   } catch(e){ return null; }
 }
 
+// Client-copy photo shrink: phone photos (often 3-5 MB each) are redrawn onto
+// a canvas no larger than maxPx on the long side and re-encoded as JPEG, so a
+// client docket comes out at a few hundred KB instead of several MB and emails
+// and saves cleanly in Thunderbird. Photos are for substantiation only; the
+// full-size originals stay in storage (Photos tab > Download all photos, and
+// the Internal PDF keeps them full size). Falls back to the original on error.
+function _shrinkDataURL(dataUrl, maxPx, quality){
+  return new Promise(resolve => {
+    if(!dataUrl){ resolve(dataUrl); return; }
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w0 = img.naturalWidth || 0, h0 = img.naturalHeight || 0;
+        if(!w0 || !h0){ resolve(dataUrl); return; }
+        const scale = Math.min(1, maxPx / Math.max(w0, h0));
+        const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);  // flatten any transparency for JPEG
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = c.toDataURL('image/jpeg', quality);
+        resolve(out && out.length < dataUrl.length ? out : dataUrl);
+      } catch(e){ resolve(dataUrl); }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
 // The Snowy Skips logo lives beside this file as office/logo.png — fetched
 // once and cached as a data URL rather than embedding a giant base64 string
 // directly in this file (a single ~100,000-character line previously broke
@@ -4807,7 +4837,14 @@ async function generateDocketPDF(docketId, copyType){
       const all = photos.filter(p => p.zone === z);
       photoData[z] = { extra: 0, items: [] };
       for(const p of all){
-        const dataUrl = await _urlToDataURL(p.publicUrl);
+        let dataUrl = await _urlToDataURL(p.publicUrl);
+        // Client copy: shrink photos so the PDF is email-friendly. The
+        // weighbridge receipt ('rec') is kept a bit sharper so the figures
+        // stay readable; the internal copy keeps the originals.
+        if(dataUrl && copyType === 'client'){
+          dataUrl = (z === 'rec') ? await _shrinkDataURL(dataUrl, 1600, 0.72)
+                                  : await _shrinkDataURL(dataUrl, 1200, 0.6);
+        }
         if(dataUrl) photoData[z].items.push(dataUrl);
       }
     }));
