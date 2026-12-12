@@ -279,7 +279,6 @@ table.t tbody tr:hover{background:#f7f9fc}
 }
 
 #nd-drawer.nd-hire-on .nd-bin-only{display:none !important}
-.nx-row{display:flex;gap:6px;margin-bottom:6px}.nx-row select,.nx-row input{padding:7px;border:1px solid #d6d6d6;border-radius:7px;font-size:13px;font-family:inherit}.nx-row input{flex:1;min-width:0}
 .hire-sec-t{font-size:11px;font-weight:700;color:var(--mt);text-transform:uppercase;letter-spacing:.04em;margin:12px 0 6px}
 .hire-alert{background:#fbe1e0;color:#7d2424;border-radius:8px;padding:8px 10px;font-size:12px;margin:8px 0}
 .hi-st{font-size:12px;padding:4px 6px;border-radius:6px;border:1px solid #ddd;background:#fff}
@@ -660,18 +659,7 @@ table.t tbody tr:hover{background:#f7f9fc}
         <option>Truck Body</option>
         <option>Bulka Bag</option>
         <option>Trailer 8x5</option>
-        <option>Tipper Body</option>
-        <option>Other</option>
       </select>
-    </div>
-    <div class="fld nd-bin-only">
-      <label>Size (m³) <span style="font-weight:400;color:var(--mt)">— optional</span></label>
-      <select id="nd-binsize"><option value="">—</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option><option>14</option><option>16</option></select>
-    </div>
-    <div class="fld nd-bin-only">
-      <label>More on this order <span style="font-weight:400;color:var(--mt)">— other bins, trailers, tipper bodies</span></label>
-      <div id="nd-extras"></div>
-      <button type="button" class="btn-s" onclick="addNdExtra()"><i class="ti ti-plus"></i> Add another bin, trailer or tipper body</button>
     </div>
     <div class="fld nd-bin-only">
       <label>Waste type <span style="font-weight:400;color:var(--mt)">— tap all that apply</span></label>
@@ -1972,7 +1960,6 @@ function renderDrawerDetails(d){
         ${fieldRow('Created at', fmtDT(d.created_at))}
       </div>
       ${d.oneoff_name?`<div class="dr-grid">${ed ? edRow('One-off client', 'dr-e-oneoff-name', d.oneoff_name) : fieldRow('One-off client', d.oneoff_name)}${ed ? edRow('Contact', 'dr-e-oneoff-contact', d.oneoff_contact) : fieldRow('Contact', d.oneoff_contact)}</div>`:''}
-      ${itemsDetailsHtml(d)}
       ${hireDetailsHtml(d)}
       ${ed ? edRow('Comments', 'dr-e-comments', d.comments, {type:'textarea'}) : (d.comments?fieldRow('Comments', d.comments):'')}
       ${Object.prototype.hasOwnProperty.call(d,'access_notes') ? `
@@ -4054,7 +4041,7 @@ function openNewDocket(){
   const dt = new Date();
   const ymd = dt.getFullYear() + '-' + String(dt.getMonth()+1).padStart(2,'0') + '-' + String(dt.getDate()).padStart(2,'0');
   $('nd-date').value = ymd;
-  $('nd-bintype').value = 'Skip Bin'; $('nd-binsize').value = ''; ndExtras = []; renderNdExtras();
+  $('nd-bintype').value = 'Skip Bin';
   ndSelWasteTypes = new Set(['Construction']);
   renderNdWasteTypePicker();
   $('nd-comments').value = '';
@@ -4195,7 +4182,6 @@ async function saveNewDocket(){
     hireInfo = { itemId: it.id, binLabel: 'Hire: ' + it.name, hire: { itemId: it.id, code: it.code, name: it.name, category: it.category, hireType: $('nd-hire-type').value, po: $('nd-hire-po').value.trim(), placement: $('nd-hire-placement').value.trim(), out: {}, ret: {}, depot: {} } };
   }
   const isQuote = !isHire && $('nd-is-quote').checked;
-  const ndItems = (!isHire && (ndExtras.length || $('nd-binsize').value)) ? [{ type: binType, size: $('nd-binsize').value }].concat(ndExtras.map(x => ({ type: x.type, size: x.size || '', ref: x.ref || '', del: false, pu: false }))) : null;
   const quoteItems = isQuote ? ndQuoteItems.filter(it => (it.desc && it.desc.trim()) || (parseFloat(it.price)||0) > 0) : [];
   const quoteNotes = isQuote ? ($('nd-quote-notes').value.trim() || null) : null;
   const quotePhotoFiles = isQuote ? Array.from($('nd-quote-photos').files || []) : [];
@@ -4216,8 +4202,7 @@ async function saveNewDocket(){
       site_lat: geo ? geo.lat : null,
       site_lng: geo ? geo.lng : null,
       date,
-      bin_type: hireInfo ? hireInfo.binLabel : (ndItems && ndItems.length > 1 ? ndItemsSummary(ndItems) : binType),
-      ...(ndItems ? { order_items: ndItems } : {}),
+      bin_type: hireInfo ? hireInfo.binLabel : binType,
       waste_type: hireInfo ? 'Hire' : wasteType,
       ...(hireInfo ? { job_type: 'hire', hire_item_id: hireInfo.itemId, hire: hireInfo.hire } : {}),
       comments: comments || null,
@@ -4253,7 +4238,6 @@ async function saveNewDocket(){
       delete row.site_contact; delete row.delivery_window; delete row.access_notes; delete row.pickup_scheduled;
       ({ error: insErr } = await sb.from('dockets').insert([row]));
     }
-    if(insErr && ndItems && /order_items/.test(insErr.message || '')) throw new Error('Several items on one order needs a database update (migration_016) that has not been run yet.');
     if(insErr && isHire && /job_type|hire_item_id|hire/.test(insErr.message || '')) throw new Error('The equipment hire database update (migration_015) has not been run yet.');
     if(insErr) throw insErr;
     registerNdNewSiteIfNeeded(client);
@@ -4300,33 +4284,6 @@ async function saveNewDocket(){
   }
 }
 
-
-// ── SEVERAL ITEMS ON ONE ORDER ───────────────────────────────────────────────
-var ndExtras = [];
-var ND_ITEM_TYPES = ['Skip Bin','Concrete Washout','IBC','Tipper Body','Truck Body','Bulka Bag','Trailer 8x5','Trailer (other)','Other'];
-var ND_ITEM_SIZES = ['2','3','4','5','6','8','10','12','14','16'];
-function ndItemLabel(it){ return (it.type || 'Item') + (it.size ? ' ' + it.size + ' m³' : ''); }
-function ndItemsSummary(list){ return (list || []).map(ndItemLabel).join(' + '); }
-function renderNdExtras(){
-  const box = $('nd-extras'); if(!box) return;
-  const opt = (arr, cur, blank) => (blank ? '<option value="">' + blank + '</option>' : '') + arr.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
-  box.innerHTML = ndExtras.map((it, i) =>
-    '<div class="nx-row"><select onchange="ndXSet(' + i + ',\'type\',this.value)">' + opt(ND_ITEM_TYPES, it.type) + '</select>' +
-    '<select onchange="ndXSet(' + i + ',\'size\',this.value)">' + opt(ND_ITEM_SIZES, it.size, 'Size') + '</select>' +
-    '<input type="text" placeholder="Bin no. / ID / rego" value="' + esc(it.ref || '') + '" oninput="ndXSet(' + i + ',\'ref\',this.value)">' +
-    '<button type="button" class="btn-s" onclick="ndXRemove(' + i + ')" style="color:var(--rd)">Remove</button></div>').join('');
-}
-function addNdExtra(){ ndExtras.push({ type: 'Skip Bin', size: '', ref: '' }); renderNdExtras(); }
-function ndXSet(i, k, v){ if(ndExtras[i]) ndExtras[i][k] = v; }
-function ndXRemove(i){ ndExtras.splice(i, 1); renderNdExtras(); }
-function itemsDetailsHtml(d){
-  const oi = d.order_items;
-  if(!oi || !oi.length) return '';
-  const yes = '<span style="color:#155724;font-weight:600">&#10003;</span>', no = '<span style="color:var(--mt)">&ndash;</span>';
-  return '<div class="dr-sect"><div class="dr-sect-t"><i class="ti ti-stack-2"></i>Items on this order</div>' +
-    oi.map((it, i) => '<div class="dr-field" style="grid-column:1/-1"><label>' + (i === 0 ? 'Main item' : 'Item ' + (i + 1)) + '</label><div class="v">' + esc(ndItemLabel(it)) + (it.ref ? ' · ' + esc(it.ref) : '') +
-      (i > 0 ? ' &nbsp;<small style="color:var(--mt)">Delivered ' + (it.del ? yes : no) + ' · Picked up ' + (it.pu ? yes : no) + '</small>' : '') + '</div></div>').join('') + '</div>';
-}
 
 // ── EQUIPMENT & PORTABLE TOILET HIRE ───────────────────────────────────────
 let HIRE_ITEMS = [];
