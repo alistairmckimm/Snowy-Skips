@@ -2002,6 +2002,7 @@ function renderDrawerDetails(d){
         ${ed ? dtRow('Time', 'dr-e-pu-time', d.pu_time, 'time') : fieldRow('Time', d.pu_time)}
         ${ed ? edRow('Truck rego', 'dr-e-pu-rego', d.pu_rego) : fieldRow('Truck rego', d.pu_rego)}
         ${ed ? edRow('Bins picked up', 'dr-e-bins-pu', (d.bins_picked_up||[]).join(', '), {}) : fieldRow('Bins picked up', (d.bins_picked_up||[]).map(b=>'#'+b).join(', '))}
+        ${Object.prototype.hasOwnProperty.call(d,'pu_comments') ? (ed ? edRow('Pickup comments', 'dr-e-pu-comments', d.pu_comments, {type:'textarea'}) : (d.pu_comments ? `<div class="dr-field" style="grid-column:1/-1"><label>Pickup comments (driver)</label><div class="v" style="white-space:pre-wrap">${esc(d.pu_comments)}</div></div>` : '')) : ''}
       </div>
     </div>
     <div class="dr-sect">
@@ -2333,6 +2334,7 @@ async function saveDetailsEdit(docketId){
   };
   if(!el('dr-e-receipt')) delete patch.receipt_ex_gst;
   if(el('dr-e-dis-comments')) patch.dis_comments = txt('dr-e-dis-comments');
+  if(el('dr-e-pu-comments')) patch.pu_comments = txt('dr-e-pu-comments');
   // Weights are in tonnes — anything over 5 t is almost certainly kilograms typed into the tonnes box.
   if(patch.weight != null && patch.weight > 5){
     if(confirm('You entered ' + patch.weight + ' tonnes, which is more than 5 tonnes.\n\nIs ' + patch.weight + ' actually KILOGRAMS?\n\nOK = yes, record ' + (patch.weight/1000).toFixed(3) + ' t\nCancel = no, ' + patch.weight + ' tonnes is correct')){
@@ -5280,6 +5282,13 @@ async function generateDocketPDF(docketId, copyType){
       ],
       { colWidths: [26, 22, 30, 26, 36, 34] }
     );
+    if(docket.pu_comments && String(docket.pu_comments).trim()){
+      drawSubsection('Pickup Comments');
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor.apply(doc, DARK);
+      const pcLines = doc.splitTextToSize(String(docket.pu_comments).trim(), PW - 2*M);
+      pcLines.forEach(line => { ensureSpace(6); doc.text(line, M, cursorY + 4); cursorY += 5; });
+      cursorY += 3;
+    }
     drawSignatureBlock('Signature upon Pickup', sigs.pickup);
 
     drawSectionTitle('Waste Disposal');
