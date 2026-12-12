@@ -552,6 +552,10 @@ canvas{display:none}
           </div>
           <div class="field"><label>Vehicle registration</label><input type="text" id="f-pu-rego" placeholder="e.g. XO 33 YP"></div>
         </div>
+        <div class="sc bin-only">
+          <div class="stitle"><i class="ti ti-message-2"></i>Pickup comments <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Optional</span></div>
+          <div class="field" style="margin-bottom:0"><textarea id="f-pu-comments" rows="3" placeholder="e.g. Estimated 3 m³ of cardboard, pallets on top (mixed load, needs separating at the tip)"></textarea></div>
+        </div>
 <div class="sc hire-only hire-banner"></div>
         <div class="sc hire-only">
           <div class="stitle"><i class="ti ti-clipboard-check"></i>Hire return checklist</div>
@@ -871,7 +875,7 @@ const STAGE_NEXT_CLASS = ['','','orange','orange','teal','teal'];
 // on the login screen and in the top bar so Al/drivers can tell — just by
 // looking — whether their phone is showing this build or a cached older one,
 // instead of guessing. Update the date/number whenever this file is edited.
-const APP_BUILD = 'build 2026-12-03.1';
+const APP_BUILD = 'build 2026-12-13.1';
 (function stampBuild(){
   const tags = ['app-build-tag','login-build-tag'];
   tags.forEach(id => { const el = document.getElementById(id); if(el) el.textContent = APP_BUILD; });
@@ -1061,6 +1065,7 @@ function continueJob(jobId) {
   { const e1=document.getElementById('f-site-contact'); if(e1) e1.value=j.siteContact||''; const e2=document.getElementById('f-window'); if(e2) e2.value=j.deliveryWindow||''; const e3=document.getElementById('f-access'); if(e3) e3.value=j.accessNotes||''; }
   attInit('f','att-list',j.attachments||[]);
   { const dc = document.getElementById('f-dis-comments'); if(dc) dc.value = j.disComments||''; }
+  { const pc = document.getElementById('f-pu-comments'); if(pc) pc.value = j.puComments||''; }
   quoteItems = (j.quoteItems || []).map(it => ({ desc: it.desc||'', qty: it.qty||1, price: it.price||0 }));
   const qNotesEl = document.getElementById('f-quote-notes'); if(qNotesEl) qNotesEl.value = j.quoteNotes || '';
   const qChkEl = document.getElementById('f-is-quote'); if(qChkEl) qChkEl.checked = !!j.isQuote;
@@ -1150,6 +1155,7 @@ function editSubmittedJob(jobId) {
   { const e1=document.getElementById('f-site-contact'); if(e1) e1.value=j.siteContact||''; const e2=document.getElementById('f-window'); if(e2) e2.value=j.deliveryWindow||''; const e3=document.getElementById('f-access'); if(e3) e3.value=j.accessNotes||''; }
   attInit('f','att-list',j.attachments||[]);
   { const dc = document.getElementById('f-dis-comments'); if(dc) dc.value = j.disComments||''; }
+  { const pc = document.getElementById('f-pu-comments'); if(pc) pc.value = j.puComments||''; }
   quoteItems = (j.quoteItems || []).map(it => ({ desc: it.desc||'', qty: it.qty||1, price: it.price||0 }));
   const qNotesEl = document.getElementById('f-quote-notes'); if(qNotesEl) qNotesEl.value = j.quoteNotes || '';
   const qChkEl = document.getElementById('f-is-quote'); if(qChkEl) qChkEl.checked = !!j.isQuote;
@@ -1990,7 +1996,7 @@ async function fileJobToFolder(jobId) {
 
 function resetForm() {
   _formDirty = false;
-  ['f-client','f-location','f-comments','f-site-contact','f-access','f-window','f-dis-comments','f-rego','f-pu-rego'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  ['f-client','f-location','f-comments','f-site-contact','f-access','f-window','f-dis-comments','f-pu-comments','f-rego','f-pu-rego'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
   attInit('f','att-list',[]);
   updateSiteField(null, '');
   ['fw','fcbm'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
@@ -2315,6 +2321,7 @@ function rowToJob(row) {
     accessNotes: row.access_notes || '',
     attachments: row.attachments || [],
     disComments: row.dis_comments || '',
+    puComments: row.pu_comments || '',
     arrDate: row.arr_date || '',
     arrTime: row.arr_time || '',
     rego: row.rego || '',
@@ -2372,6 +2379,7 @@ function jobToRow(job, stageKey) {
     delivery_window: job.deliveryWindow || null,
     access_notes: job.accessNotes || null,
     dis_comments: job.disComments || null,
+    pu_comments: job.puComments || null,
     arr_date: job.arrDate || null,
     arr_time: job.arrTime || null,
     rego: job.rego || null,
@@ -2595,8 +2603,8 @@ async function saveDocketToDB(job, stageKey, auditAction) {
     let { error } = await sb.from('dockets').upsert(rowData, { onConflict: 'id' });
     // If migration_011 hasn't been run yet the new columns don't exist — save without them
     // rather than lose the whole docket, and warn so the office runs the migration.
-    if(error && /waste_dest|receipt_ex_gst|dis_comments/.test(error.message || '')) {
-      const { waste_dest, receipt_ex_gst, dis_comments, ...legacyRow } = rowData;
+    if(error && /waste_dest|receipt_ex_gst|dis_comments|pu_comments/.test(error.message || '')) {
+      const { waste_dest, receipt_ex_gst, dis_comments, pu_comments, ...legacyRow } = rowData;
       ({ error } = await sb.from('dockets').upsert(legacyRow, { onConflict: 'id' }));
       if(!error) showToast('Saved, but some new fields (destinations / receipt $ / disposal comments) were NOT stored — office must run the latest database migrations.');
     }
@@ -3257,6 +3265,7 @@ function gatherFormData() {
     deliveryWindow: document.getElementById('f-window')?.value || '',
     accessNotes: (document.getElementById('f-access')?.value || '').trim(),
     disComments: (document.getElementById('f-dis-comments')?.value || '').trim(),
+    puComments: (document.getElementById('f-pu-comments')?.value || '').trim(),
     arrDate: document.getElementById('f-arr-date').value || '',
     arrTime: document.getElementById('f-arr-time').value || '',
     rego: document.getElementById('f-rego').value || '',
