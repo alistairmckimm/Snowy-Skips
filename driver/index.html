@@ -343,15 +343,6 @@ canvas{display:none}
 .hchk span{font-size:12.5px;color:#333;line-height:1.35}
 .hcalc{font-size:12px;font-weight:600;color:#0b5cad;margin:-4px 0 10px;min-height:14px}
 .hire-pill{background:#fff0d6;color:#8a5a00;border:1px solid #f0c060}
-.xi-row{border:1px solid #e3e3e3;border-radius:10px;padding:8px;margin-bottom:8px;background:#fafafa}
-.xi-a{display:flex;gap:6px;margin-bottom:6px}.xi-a:last-child{margin-bottom:0}
-.xi-a select,.xi-a input,.xi-tick input[type=text]{flex:1;min-width:0;padding:9px;border:1px solid #d6d6d6;border-radius:8px;font-size:13px;font-family:inherit;background:#fff}
-.xi-x{width:38px;border:1px solid #e0b4b0;background:#fff;color:#b3261e;border-radius:8px;font-size:20px;line-height:1;cursor:pointer}
-.xi-add{width:100%;padding:11px;border:1.5px dashed #9aa5b1;background:#fff;border-radius:10px;font-size:13px;font-weight:600;color:#0b5cad;cursor:pointer;font-family:inherit}
-.xi-tick{display:flex;align-items:center;gap:10px;background:#f7f7f7;border-radius:11px;padding:10px 12px;margin-bottom:7px}
-.xi-tick>input[type=checkbox]{width:20px;height:20px;flex-shrink:0}
-.xi-tick .xi-t{flex:1;font-size:12.5px;line-height:1.3}.xi-tick small{color:#888}
-.xi-tick input[type=text]{flex:0 0 38%}
 .hire-warn{background:#fdecea;border-left:3px solid #d9534f;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.45;color:#7a1f1a;margin-bottom:8px}
 </style>
 </head>
@@ -457,15 +448,8 @@ canvas{display:none}
           <div class="field"><label>Bin type</label>
             <select id="f-bintype">
               <option>Skip Bin</option><option>Concrete Washout</option><option>IBC</option>
-              <option>Truck Body</option><option>Bulka Bag</option><option>Trailer 8x5</option><option>Tipper Body</option><option>Other</option>
+              <option>Truck Body</option><option>Bulka Bag</option><option>Trailer 8x5</option>
             </select>
-          </div>
-          <div class="field"><label>Size (m³) <span style="font-weight:400;color:#aaa;text-transform:none">— optional</span></label>
-            <select id="f-binsize"><option value="">—</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>8</option><option>10</option><option>12</option><option>14</option><option>16</option></select>
-          </div>
-          <div class="field"><label>More on this order <span style="font-weight:400;color:#aaa;text-transform:none">— other bins, trailers, tipper bodies</span></label>
-            <div id="f-extras"></div>
-            <button type="button" class="xi-add" onclick="addExtraItem()">+ Add another bin, trailer or tipper body</button>
           </div>
           <div class="field"><label>Waste type <span style="font-weight:400;color:#aaa;text-transform:none">— tap all that apply</span></label>
             <div class="wt-grid" id="wt-grid"></div>
@@ -536,10 +520,6 @@ canvas{display:none}
           </div>
           <div id="bpd"></div>
         </div>
-        <div class="sc bin-only" id="items-del-card" style="display:none">
-          <div class="stitle"><i class="ti ti-truck-delivery"></i>Other items delivered</div>
-          <div id="items-del-list"></div>
-        </div>
         <div class="sc">
           <div class="stitle"><i class="ti ti-camera"></i><span id="t-arr-photo" data-orig="Arrival photo" data-hire="Photos going out — all four sides, hour meter and fuel gauge">Arrival photo</span>
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Auto-stamped</span>
@@ -582,10 +562,6 @@ canvas{display:none}
             <span style="margin-left:auto;font-size:9px;font-weight:400;color:#aaa;text-transform:none;letter-spacing:0">Bins 1–100 · tap to select</span>
           </div>
           <div id="bpp"></div>
-        </div>
-        <div class="sc bin-only" id="items-pu-card" style="display:none">
-          <div class="stitle"><i class="ti ti-truck-loading"></i>Other items picked up</div>
-          <div id="items-pu-list"></div>
         </div>
         <div class="sc">
           <div class="stitle"><i class="ti ti-camera"></i><span id="t-pu-photo" data-orig="Pickup photo (loaded)" data-hire="Photos on return — all four sides, hour meter, fuel gauge and any damage">Pickup photo (loaded)</span>
@@ -895,7 +871,7 @@ const STAGE_NEXT_CLASS = ['','','orange','orange','teal','teal'];
 // on the login screen and in the top bar so Al/drivers can tell — just by
 // looking — whether their phone is showing this build or a cached older one,
 // instead of guessing. Update the date/number whenever this file is edited.
-const APP_BUILD = 'build 2026-12-07.1';
+const APP_BUILD = 'build 2026-12-03.1';
 (function stampBuild(){
   const tags = ['app-build-tag','login-build-tag'];
   tags.forEach(id => { const el = document.getElementById(id); if(el) el.textContent = APP_BUILD; });
@@ -999,7 +975,7 @@ function jobCard(j) {
     <div class="job-progress">${progSegs}</div>
     <div class="job-meta">
       ${isHire ? `<div class="job-tag hire-pill"><i class="ti ti-tool"></i>${esc((j.hire && j.hire.code ? j.hire.code + ' · ' : '') + ((j.hire && j.hire.name) || j.binType))}</div>
-      <div class="job-tag"><i class="ti ti-calendar"></i>${esc(hireFmtD(j.date))} to ${esc(hireFmtD(j.pickupScheduled))}</div>${j.hire && j.hire.hireType ? `<div class="job-tag">${esc(j.hire.hireType)}</div>` : ''}` : `<div class="job-tag"><i class="ti ti-box"></i>${esc(jobItemsLabel(j))}</div>
+      <div class="job-tag"><i class="ti ti-calendar"></i>${esc(hireFmtD(j.date))} to ${esc(hireFmtD(j.pickupScheduled))}</div>${j.hire && j.hire.hireType ? `<div class="job-tag">${esc(j.hire.hireType)}</div>` : ''}` : `<div class="job-tag"><i class="ti ti-box"></i>${j.binType}</div>
       <div class="job-tag"><i class="ti ti-trash"></i>${j.wasteType}</div>
       <div class="job-tag"><i class="ti ti-stack-2"></i>${binsLabel}</div>`}
     </div>
@@ -1077,7 +1053,6 @@ function continueJob(jobId) {
   document.getElementById('f-date').value = j.date;
   hireEnsureOption(j);
   document.getElementById('f-bintype').value = j.binType;
-  itemsFill(j);
   hireClearFields(); hireFillFields(j);
   selWasteTypes = new Set((j.wasteType||'Construction').split(',').map(s=>s.trim()).filter(Boolean));
   if(selWasteTypes.size === 0) selWasteTypes.add('Construction');
@@ -1167,7 +1142,6 @@ function editSubmittedJob(jobId) {
   document.getElementById('f-date').value = j.date;
   hireEnsureOption(j);
   document.getElementById('f-bintype').value = j.binType;
-  itemsFill(j);
   hireClearFields(); hireFillFields(j);
   selWasteTypes = new Set((j.wasteType||'Construction').split(',').map(s=>s.trim()).filter(Boolean));
   if(selWasteTypes.size === 0) selWasteTypes.add('Construction');
@@ -1363,7 +1337,6 @@ function goStep(n) {
   });
   curStep = n;
   syncHireUI();
-  renderItemTicks();
   if(_formDirty) scheduleDraftSave();
   document.getElementById('form-sub').textContent = 'Step '+n+' of 4';
   if(n===2 && !document.getElementById('bgd')) bld('bpd','d');
@@ -2022,7 +1995,6 @@ function resetForm() {
   updateSiteField(null, '');
   ['fw','fcbm'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
   ['f-bintype','f-facility'].forEach(id=>{const e=document.getElementById(id);if(e)e.selectedIndex=0;});
-  extraItems = []; { const bs = document.getElementById('f-binsize'); if(bs) bs.value = ''; } renderExtraItems(); renderItemTicks();
   selWasteTypes = new Set(['Construction']);
   renderWasteTypePicker();
   setWasteComp({}, {});
@@ -2335,8 +2307,7 @@ function rowToJob(row) {
     oneoffContact: row.oneoff_contact || '',
     site: row.site || '',
     date: row.date || '',
-    binType: (row.order_items && row.order_items[0] && row.order_items[0].type) || row.bin_type || '',
-    orderItems: row.order_items || null,
+    binType: row.bin_type || '',
     wasteType: row.waste_type || '',
     comments: row.comments || '',
     siteContact: row.site_contact || '',
@@ -2394,8 +2365,7 @@ function jobToRow(job, stageKey) {
     oneoff_contact: job.oneoffContact || null,
     site: job.site || null,
     date: job.date || null,
-    bin_type: (job.orderItems && job.orderItems.length > 1) ? itemsSummary(job.orderItems) : (job.binType || null),
-    order_items: job.orderItems || null,
+    bin_type: job.binType || null,
     waste_type: job.wasteType || null,
     comments: job.comments || null,
     site_contact: job.siteContact || null,
@@ -2623,11 +2593,6 @@ async function saveDocketToDB(job, stageKey, auditAction) {
   try {
     let rowData = jobToRow(job, stageKey);
     let { error } = await sb.from('dockets').upsert(rowData, { onConflict: 'id' });
-    if(error && /order_items/.test(error.message || '')) {
-      const { order_items, ...noItems } = rowData; rowData = noItems;
-      ({ error } = await sb.from('dockets').upsert(rowData, { onConflict: 'id' }));
-      if(!error && order_items) showToast('Saved, but the extra items were NOT stored — office must run migration_016.');
-    }
     // If migration_011 hasn't been run yet the new columns don't exist — save without them
     // rather than lose the whole docket, and warn so the office runs the migration.
     if(error && /waste_dest|receipt_ex_gst|dis_comments/.test(error.message || '')) {
@@ -2711,7 +2676,7 @@ function snapshotDraft(){
     key: draftKey(), savedAt: Date.now(), editingJobId, editingSubmittedId, curStep,
     title: (document.getElementById('form-title')||{}).textContent || '',
     fields,
-    state: { items: extraItems, sel_d:[...selB.d], sel_p:[...selB.p], waste:[...selWasteTypes], wcDest:{...wcDest}, quote:quoteItems, sigs:currentSigs },
+    state: { sel_d:[...selB.d], sel_p:[...selB.p], waste:[...selWasteTypes], wcDest:{...wcDest}, quote:quoteItems, sigs:currentSigs },
     photos: currentPhotos,
     photoCount: cnt('arr')+cnt('pu')+cnt('tip')+cnt('rec')+cnt('quote')
   };
@@ -2806,7 +2771,6 @@ function applyDraft(d){
   selWasteTypes = new Set(st.waste && st.waste.length ? st.waste : ['Construction']); renderWasteTypePicker();
   selB.d = new Set(st.sel_d||[]); selB.p = new Set(st.sel_p||[]);
   quoteItems = st.quote || []; try { renderQuoteItems(); } catch(e){}
-  extraItems = st.items || []; try { renderExtraItems(); renderItemTicks(); } catch(e){}
   const qChk = document.getElementById('f-is-quote'); const qTray = document.getElementById('quote-tray'); if(qChk && qTray) qTray.classList.toggle('hidden', !qChk.checked);
   wcDest = st.wcDest || {}; updPct(); updR();
   // signatures that were captured but never saved
@@ -3278,57 +3242,6 @@ async function hireAfterSave(job, stageKey, hasSig){
   } catch(e){ console.error('hire item status', e); showToast('Saved, but the equipment list status did not update — tell the office.'); }
 }
 
-// ── SEVERAL ITEMS ON ONE ORDER (bins, trailers, tipper bodies...) ────────────
-// The main item is the Bin type + Size fields; anything else is added as a row. All of it is
-// saved in dockets.order_items as [{type,size,ref,del,pu}] (first entry = main item) and
-// dockets.bin_type holds a readable summary ("Skip Bin 8 m³ + Skip Bin 2 m³ + Trailer 8x5").
-var ITEM_TYPES = ['Skip Bin','Concrete Washout','IBC','Tipper Body','Truck Body','Bulka Bag','Trailer 8x5','Trailer (other)','Other'];
-var ITEM_SIZES = ['2','3','4','5','6','8','10','12','14','16'];
-var extraItems = [];
-function itemLabel(it){ return (it.type || 'Item') + (it.size ? ' ' + it.size + ' m³' : ''); }
-function itemsSummary(list){ return (list || []).map(itemLabel).join(' + '); }
-function jobItemsLabel(j){
-  const oi = j.orderItems;
-  if(oi && oi.length > 1) return itemsSummary(oi);
-  if(oi && oi.length === 1 && oi[0].size) return itemLabel(oi[0]);
-  return j.binType || '';
-}
-function collectOrderItems(){
-  const sz = (document.getElementById('f-binsize') || {}).value || '';
-  if(!(extraItems || []).length && !sz) return null;
-  const main = { type: document.getElementById('f-bintype').value, size: sz };
-  return [main].concat(extraItems.map(x => ({ type: x.type, size: x.size || '', ref: x.ref || '', del: !!x.del, pu: !!x.pu })));
-}
-function renderExtraItems(){
-  const box = document.getElementById('f-extras'); if(!box) return;
-  const opt = (arr, cur, blank) => (blank ? '<option value="">' + blank + '</option>' : '') + arr.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
-  box.innerHTML = (extraItems || []).map((it, i) =>
-    '<div class="xi-row"><div class="xi-a"><select onchange="xiSet(' + i + ',\'type\',this.value)">' + opt(ITEM_TYPES, it.type) + '</select>' +
-    '<button type="button" class="xi-x" onclick="xiRemove(' + i + ')" title="Remove">&times;</button></div>' +
-    '<div class="xi-a"><select onchange="xiSet(' + i + ',\'size\',this.value)">' + opt(ITEM_SIZES.map(x => x), it.size, 'Size (m³)') + '</select>' +
-    '<input type="text" placeholder="Bin no. / ID / rego" value="' + esc(it.ref || '') + '" oninput="xiSet(' + i + ',\'ref\',this.value)"></div></div>').join('');
-}
-function addExtraItem(){ extraItems = extraItems || []; extraItems.push({ type: 'Skip Bin', size: '', ref: '', del: false, pu: false }); renderExtraItems(); renderItemTicks(); markDirty(); }
-function xiSet(i, k, v){ if(!extraItems[i]) return; extraItems[i][k] = v; if(k !== 'ref') renderItemTicks(); markDirty(); }
-function xiRemove(i){ extraItems.splice(i, 1); renderExtraItems(); renderItemTicks(); markDirty(); }
-function renderItemTicks(){
-  [['del', 'items-del-card', 'items-del-list', 'Delivered'], ['pu', 'items-pu-card', 'items-pu-list', 'Picked up']].forEach(([k, cardId, listId, word]) => {
-    const card = document.getElementById(cardId), list = document.getElementById(listId); if(!card || !list) return;
-    const has = (extraItems || []).length > 0;
-    card.style.display = has ? '' : 'none';
-    list.innerHTML = (extraItems || []).map((it, i) =>
-      '<label class="xi-tick"><input type="checkbox"' + (it[k] ? ' checked' : '') + ' onchange="xiSet(' + i + ',\'' + k + '\',this.checked)">' +
-      '<span class="xi-t"><b>' + esc(itemLabel(it)) + '</b><br><small>' + word + '</small></span>' +
-      '<input type="text" placeholder="ID / rego" value="' + esc(it.ref || '') + '" oninput="xiSet(' + i + ',\'ref\',this.value)"></label>').join('');
-  });
-}
-function itemsFill(j){
-  const oi = j.orderItems || [];
-  const bs = document.getElementById('f-binsize'); if(bs) bs.value = (oi[0] && oi[0].size) || '';
-  extraItems = oi.slice(1).map(x => ({ type: x.type, size: x.size || '', ref: x.ref || '', del: !!x.del, pu: !!x.pu }));
-  renderExtraItems(); renderItemTicks();
-}
-
 function gatherFormData() {
   return {
     client: document.getElementById('f-client').value || '',
@@ -3337,7 +3250,6 @@ function gatherFormData() {
     site: getSiteValue() || '',
     date: document.getElementById('f-date').value || '',
     binType: document.getElementById('f-bintype').value || '',
-    orderItems: collectOrderItems(),
     wasteType: currentHireJob() ? 'Hire' : [...selWasteTypes].join(', '),
     ...(currentHireJob() ? { hire: gatherHire() } : {}),
     comments: document.getElementById('f-comments').value || '',
